@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-slate-50 text-slate-900;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Consistent UI polish: transitions and interactive elements */
+@layer utilities {
+  .transition-ui {
+    @apply transition-all duration-200 ease-out;
+  }
+}
+
+/* Card hover: subtle shadow and smooth transition (use with rounded-xl border bg-white) */
+@layer components {
+  .card-hover {
+    @apply transition-shadow duration-200 hover:shadow-md;
+  }
+  .btn-hover {
+    @apply transition-colors duration-200;
+  }
+}
+

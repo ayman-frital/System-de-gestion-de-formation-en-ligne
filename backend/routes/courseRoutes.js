@@ -1,0 +1,32 @@
+const express = require('express');
+const router = express.Router();
+const { authenticateToken } = require('../middleware/auth');
+const { authorizeRole } = require('../middleware/roleMiddleware');
+const {
+  createCourse,
+  getAllCourses,
+  getCourseById,
+  getInstructorCourses,
+  updateCourse,
+  deleteCourse,
+} = require('../controllers/courseController');
+
+// Create course (instructor and admin only)
+router.post('/', authenticateToken, authorizeRole('instructor', 'admin'), createCourse);
+
+// Get instructor's own courses (instructor and admin only)
+router.get('/instructor', authenticateToken, authorizeRole('instructor', 'admin'), getInstructorCourses);
+
+// Get all published courses
+router.get('/', getAllCourses);
+
+// Get course by ID
+router.get('/:id', getCourseById);
+
+// Update course
+router.put('/:id', authenticateToken, updateCourse);
+
+// Delete course
+router.delete('/:id', authenticateToken, deleteCourse);
+
+module.exports = router;
