@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 function getInitials(name, email) {
@@ -12,11 +12,34 @@ function getInitials(name, email) {
   return '?';
 }
 
-export default function Navbar() {
+export default function Navbar({ isHomePage = false }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef(null);
+
+  const isTransparent = isHomePage && !scrolled;
+
+  useEffect(() => {
+    if (!isHomePage) return;
+    const handleScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isHomePage]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (q) {
+      navigate(`/courses?search=${encodeURIComponent(q)}`);
+      setSearchQuery('');
+    } else {
+      navigate('/courses');
+    }
+  };
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -34,19 +57,59 @@ export default function Navbar() {
     navigate('/login');
   };
 
-  const navLinkClass = ({ isActive }) =>
-    `transition-colors duration-200 ${isActive ? 'text-indigo-600' : 'text-slate-600 hover:text-slate-900'}`;
+  const navLinkClass = ({ isActive }) => {
+    const base = 'transition-colors duration-200';
+    if (isTransparent) {
+      return `${base} ${isActive ? 'text-white' : 'text-white/90 hover:text-white'}`;
+    }
+    return `${base} ${isActive ? 'text-indigo-600' : 'text-slate-600 hover:text-slate-900'}`;
+  };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-50 transition-all duration-300 ${
+        isTransparent
+          ? 'border-b border-transparent bg-slate-900 shadow-none'
+          : 'border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur-md'
+      }`}
+    >
       <div className="container mx-auto flex items-center justify-between gap-4 px-4 py-4">
         <Link to="/" className="flex items-center gap-2.5 shrink-0 transition-opacity duration-200 hover:opacity-90">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold uppercase tracking-wide text-white shadow-sm">
+          <span
+            className={`flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold uppercase tracking-wide shadow-sm ${
+              isTransparent ? 'bg-white/20 text-white' : 'bg-indigo-600 text-white'
+            }`}
+          >
             SGF
           </span>
-          <span className="hidden text-sm font-semibold text-slate-900 sm:inline">Learning Platform</span>
+          <span
+            className={`hidden text-sm font-semibold sm:inline ${
+              isTransparent ? 'text-white' : 'text-slate-900'
+            }`}
+          >
+            Learning Platform
+          </span>
         </Link>
 
+        <form onSubmit={handleSearchSubmit} className="hidden sm:block flex-1 max-w-md mx-4">
+          <div className="relative">
+            <span className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${isTransparent ? 'text-white/60' : 'text-slate-400'}`}>
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </span>
+            <input
+              type="search"
+              placeholder="Search courses..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`w-full rounded-lg py-2 pl-9 pr-4 text-sm placeholder-slate-500 focus:outline-none focus:ring-1 transition-colors ${
+                isTransparent
+                  ? 'border border-white/20 bg-white/10 text-white placeholder-white/60 focus:bg-white/15 focus:border-white/30 focus:ring-white/30'
+                  : 'border border-slate-300 bg-slate-50/80 text-slate-900 placeholder-slate-500 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500'
+              }`}
+              aria-label="Search courses"
+            />
+          </div>
+        </form>
         <nav className="flex items-center gap-6 text-sm font-medium">
           <NavLink to="/" className={navLinkClass}>
             Home
@@ -68,13 +131,21 @@ export default function Navbar() {
             <>
               <Link
                 to="/login"
-                className="rounded-lg border border-slate-300 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50"
+                className={`rounded-lg px-4 py-2 transition-colors duration-200 ${
+                  isTransparent
+                    ? 'border border-white/40 text-white hover:bg-white/10'
+                    : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
+                }`}
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-white transition-colors duration-200 hover:bg-indigo-700"
+                className={`rounded-lg px-4 py-2 font-medium transition-colors duration-200 ${
+                  isTransparent
+                    ? 'bg-white text-slate-900 hover:bg-white/90'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                }`}
               >
                 Sign up
               </Link>
@@ -86,7 +157,11 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setDropdownOpen((o) => !o)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700 transition-colors duration-200 hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                  isTransparent
+                    ? 'bg-white/20 text-white hover:bg-white/30 focus:ring-white/50 focus:ring-offset-slate-900'
+                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300 focus:ring-indigo-500 focus:ring-offset-white'
+                }`}
                 aria-expanded={dropdownOpen}
                 aria-haspopup="true"
                 aria-label="User menu"

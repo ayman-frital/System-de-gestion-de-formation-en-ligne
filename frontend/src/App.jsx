@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout.jsx';
 import DashboardLayout from './layouts/DashboardLayout.jsx';
 import Home from './pages/Home.jsx';
@@ -7,14 +7,15 @@ import Courses from './pages/Courses.jsx';
 import CourseDetails from './pages/CourseDetails.jsx';
 import CategoryPage from './pages/CategoryPage.jsx';
 import SubcategoryPage from './pages/SubcategoryPage.jsx';
-import Category from './pages/Category.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import LearningCourse from './pages/LearningCourse.jsx';
 import QuizPage from './pages/QuizPage.jsx';
+import CertificatePage from './pages/CertificatePage.jsx';
 import StudentDashboard from './dashboards/StudentDashboard.jsx';
 import InstructorDashboard from './dashboards/InstructorDashboard.jsx';
 import AdminDashboard from './dashboards/AdminDashboard.jsx';
+import AdminCategories from './dashboards/AdminCategories.jsx';
 import NotFound from './pages/NotFound.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 
@@ -46,6 +47,11 @@ function DashboardIndexRedirect() {
   return <Navigate to={to} replace />;
 }
 
+function RedirectCategoryToCategories() {
+  const { slug } = useParams();
+  return <Navigate to={slug ? `/categories/${slug}` : '/courses'} replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -53,8 +59,8 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/categories/:categorySlug" element={<CategoryPage />} />
         <Route path="/categories/:categorySlug/:subcategorySlug" element={<SubcategoryPage />} />
-        {/* Back-compat (old param name + old UI) */}
-        <Route path="/category/:slug" element={<Category />} />
+        {/* Redirect legacy /category/:slug to /categories/:slug */}
+        <Route path="/category/:slug" element={<RedirectCategoryToCategories />} />
         <Route path="/courses" element={<Courses />} />
         <Route path="/courses/:id" element={<CourseDetails />} />
         <Route path="/login" element={<Login />} />
@@ -78,6 +84,16 @@ export default function App() {
           <RoleProtectedRoute>
             <MainLayout>
               <QuizPage />
+            </MainLayout>
+          </RoleProtectedRoute>
+        }
+      />
+      <Route
+        path="/learning/:courseId/certificate"
+        element={
+          <RoleProtectedRoute>
+            <MainLayout>
+              <CertificatePage />
             </MainLayout>
           </RoleProtectedRoute>
         }
@@ -113,6 +129,14 @@ export default function App() {
           element={
             <RoleProtectedRoute roles={['admin']}>
               <AdminDashboard />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/categories"
+          element={
+            <RoleProtectedRoute roles={['admin']}>
+              <AdminCategories />
             </RoleProtectedRoute>
           }
         />

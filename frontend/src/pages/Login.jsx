@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../services/api.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { getApiErrorMessage } from '../utils/apiErrors.js';
+
+const PENDING_ENROLL_KEY = 'sgf_pending_enroll';
 
 function isSafeInternalPath(path) {
   if (typeof path !== 'string' || !path.startsWith('/')) return false;
@@ -14,6 +18,7 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const [from] = useState(() => {
     const fromState = location.state?.from;
     if (fromState && isSafeInternalPath(fromState)) return fromState;
@@ -48,6 +53,29 @@ export default function Login() {
 
       await login({ token, user });
 
+      let pendingEnrollCourseId = null;
+      try {
+        pendingEnrollCourseId = sessionStorage.getItem(PENDING_ENROLL_KEY);
+      } catch (_) {}
+      if (pendingEnrollCourseId && from && isSafeInternalPath(from) && from === `/courses/${pendingEnrollCourseId}`) {
+        try {
+          await api.post('/api/enrollments/enroll', { courseId: pendingEnrollCourseId });
+          try {
+            sessionStorage.removeItem(PENDING_ENROLL_KEY);
+          } catch (_) {}
+          toast.success('You\'re enrolled! Taking you to the course.');
+          navigate(`/learning/${pendingEnrollCourseId}`, { replace: true });
+          return;
+        } catch (err) {
+          try {
+            sessionStorage.removeItem(PENDING_ENROLL_KEY);
+          } catch (_) {}
+          toast.error(err.response?.data?.error || err.message || 'Enrollment failed');
+          navigate(from, { replace: true });
+          return;
+        }
+      }
+
       if (from && isSafeInternalPath(from)) {
         navigate(from, { replace: true });
         return;
@@ -61,12 +89,12 @@ export default function Login() {
         navigate('/dashboard/student', { replace: true });
       }
     } catch (err) {
-      const message =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Unable to login. Please check your credentials and try again.';
-      setError(message);
+      setError(
+        getApiErrorMessage(
+          err,
+          'Unable to login. Please check your credentials and try again.'
+        )
+      );
     } finally {
       setLoading(false);
     }

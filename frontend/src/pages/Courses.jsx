@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api.js';
-import { CATEGORIES, normalizeCategorySlug } from '../data/categories.js';
+import PageHero from '../components/PageHero.jsx';
+
+const LEVEL_LABELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 
 export default function Courses() {
   const navigate = useNavigate();
@@ -11,7 +13,27 @@ export default function Courses() {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [levelFilter, setLevelFilter] = useState('');
+  const [priceFilter, setPriceFilter] = useState('');
+  const [categories, setCategories] = useState([]);
   const didInitFromUrl = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/api/categories').then((res) => {
+      if (!cancelled && res.data?.categories) setCategories(res.data.categories);
+    }).catch(() => { if (!cancelled) setCategories([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const queryParams = useMemo(() => {
+    const p = {};
+    if (searchQuery.trim()) p.search = searchQuery.trim();
+    if (categoryFilter) p.category = categoryFilter;
+    if (levelFilter) p.level = levelFilter;
+    if (priceFilter) p.price = priceFilter;
+    return p;
+  }, [searchQuery, categoryFilter, levelFilter, priceFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -19,7 +41,7 @@ export default function Courses() {
       setLoading(true);
       setError(null);
       try {
-        const res = await api.get('/api/courses');
+        const res = await api.get('/api/courses', { params: queryParams });
         if (!cancelled && res.data?.courses) setCourses(res.data.courses);
       } catch (err) {
         if (!cancelled) {
@@ -32,53 +54,46 @@ export default function Courses() {
     }
     fetchCourses();
     return () => { cancelled = true; };
-  }, []);
+  }, [queryParams.search, queryParams.category, queryParams.level, queryParams.price]);
 
   useEffect(() => {
     if (didInitFromUrl.current) return;
     didInitFromUrl.current = true;
     const rawUrlCategory = searchParams.get('category') || '';
-    const normalized = normalizeCategorySlug(rawUrlCategory);
-    setCategoryFilter(normalized);
+    const urlSearch = searchParams.get('search') || searchParams.get('q') || '';
+    setCategoryFilter(rawUrlCategory.trim().toLowerCase());
+    setSearchQuery(urlSearch);
+    setLevelFilter(searchParams.get('level') || '');
+    setPriceFilter(searchParams.get('price') || '');
+  }, []);
 
-    // Back-compat: legacy URLs used category titles; normalize them into slugs in-place.
-    if (rawUrlCategory && normalized && rawUrlCategory !== normalized) {
-      const sp = new URLSearchParams(searchParams);
-      sp.set('category', normalized);
-      setSearchParams(sp, { replace: true });
-    }
+  useEffect(() => {
+    const search = searchParams.get('search') || searchParams.get('q') || '';
+    const cat = searchParams.get('category') || '';
+    const lvl = searchParams.get('level') || '';
+    const pr = searchParams.get('price') || '';
+    if (search !== searchQuery) setSearchQuery(search);
+    if (cat !== categoryFilter) setCategoryFilter(cat);
+    if (lvl !== levelFilter) setLevelFilter(lvl);
+    if (pr !== priceFilter) setPriceFilter(pr);
   }, [searchParams]);
 
-  const categories = useMemo(() => {
-    // Keep UI labels stable (titles), but use slugs as values.
-    // Prefer the curated categories list, but only show ones that exist in current course data.
-    const present = new Set();
-    courses.forEach((c) => {
-      if (c?.category) present.add(String(c.category));
-    });
+  const applyFiltersToUrl = (updates) => {
+    const sp = new URLSearchParams(searchParams);
+    if (updates.search !== undefined) (updates.search ? sp.set('search', updates.search) : sp.delete('search'));
+    if (updates.category !== undefined) (updates.category ? sp.set('category', updates.category) : sp.delete('category'));
+    if (updates.level !== undefined) (updates.level ? sp.set('level', updates.level) : sp.delete('level'));
+    if (updates.price !== undefined) (updates.price ? sp.set('price', updates.price) : sp.delete('price'));
+    setSearchParams(sp, { replace: true });
+  };
 
-    const curated = CATEGORIES
-      .filter((cat) => present.size === 0 || present.has(cat.slug))
-      .map((cat) => ({ value: cat.slug, label: cat.title }));
+  const categoryOptions = useMemo(() => {
+    const opts = [{ value: '', label: 'All categories' }];
+    categories.forEach((c) => opts.push({ value: c.slug, label: `${c.name} (${c.courseCount ?? 0})` }));
+    return opts;
+  }, [categories]);
 
-    // If backend returns a slug that isn't in our curated list, still allow filtering it (label=slug).
-    const curatedValues = new Set(curated.map((c) => c.value));
-    const unknown = Array.from(present)
-      .filter((slug) => !curatedValues.has(slug))
-      .sort()
-      .map((slug) => ({ value: slug, label: slug }));
-
-    return [{ value: '', label: 'All' }, ...curated, ...unknown];
-  }, [courses]);
-
-  const filteredCourses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return courses.filter((c) => {
-      const matchTitle = !q || (c.title && c.title.toLowerCase().includes(q));
-      const matchCategory = !categoryFilter || c.category === categoryFilter;
-      return matchTitle && matchCategory;
-    });
-  }, [courses, searchQuery, categoryFilter]);
+  const filteredCourses = courses;
 
   const instructorName = (course) => {
     const instr = course.instructor;
@@ -88,58 +103,67 @@ export default function Courses() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Course marketplace
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Browse and enroll in courses. Click a course or Enroll to view details.
-          </p>
-        </div>
-      </header>
+      <PageHero
+        variant="default"
+        title="Course marketplace"
+        subtitle="Browse and enroll in courses. Click a course or Enroll to view details."
+        showSearch
+        searchSlot={
+          <div className="relative w-full overflow-hidden rounded-xl bg-white shadow-xl shadow-black/20 sm:rounded-2xl sm:ring-1 sm:ring-white/10">
+            <span className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-slate-400">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              placeholder="Search by title, description, or category..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onBlur={() => applyFiltersToUrl({ search: searchQuery.trim() })}
+              onKeyDown={(e) => e.key === 'Enter' && applyFiltersToUrl({ search: searchQuery.trim() })}
+              className="min-h-[3.25rem] w-full border-0 bg-transparent py-4 pl-12 pr-5 text-base text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-0"
+              aria-label="Search courses"
+            />
+          </div>
+        }
+      />
 
-      {/* Search and filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <div className="relative flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </span>
-          <input
-            type="search"
-            placeholder="Search by title..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-4 text-sm text-slate-900 placeholder-slate-500 transition-colors duration-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            aria-label="Search courses by title"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="category-filter" className="text-sm font-medium text-slate-700">
-            Category
-          </label>
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="category-filter" className="text-sm font-medium text-slate-700">Category</label>
           <select
             id="category-filter"
             value={categoryFilter}
-            onChange={(e) => {
-              const next = e.target.value;
-              setCategoryFilter(next);
-              const sp = new URLSearchParams(searchParams);
-              if (next) sp.set('category', next);
-              else sp.delete('category');
-              setSearchParams(sp, { replace: true });
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition-colors duration-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            onChange={(e) => { const v = e.target.value; setCategoryFilter(v); applyFiltersToUrl({ category: v }); }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           >
-            {categories.map((cat) => (
-              <option key={cat.value || '__all__'} value={cat.value}>
-                {cat.label}
-              </option>
+            {categoryOptions.map((cat) => (
+              <option key={cat.value || '__all__'} value={cat.value}>{cat.label}</option>
             ))}
           </select>
-        </div>
+          <label htmlFor="level-filter" className="text-sm font-medium text-slate-700">Level</label>
+          <select
+            id="level-filter"
+            value={levelFilter}
+            onChange={(e) => { const v = e.target.value; setLevelFilter(v); applyFiltersToUrl({ level: v }); }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          >
+            <option value="">All levels</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+          <label htmlFor="price-filter" className="text-sm font-medium text-slate-700">Price</label>
+          <select
+            id="price-filter"
+            value={priceFilter}
+            onChange={(e) => { const v = e.target.value; setPriceFilter(v); applyFiltersToUrl({ price: v }); }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          >
+            <option value="">All</option>
+            <option value="free">Free</option>
+          </select>
       </div>
 
       {/* Content */}
@@ -179,11 +203,11 @@ export default function Courses() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredCourses.map((course) => (
                 <article
                   key={course._id}
-                  className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
                 >
                   <button
                     type="button"
@@ -204,6 +228,18 @@ export default function Courses() {
                           </svg>
                         </div>
                       )}
+                      <div className="absolute bottom-2 left-2 flex flex-wrap gap-1.5">
+                        {course.level && (
+                          <span className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+                            {LEVEL_LABELS[course.level] || course.level}
+                          </span>
+                        )}
+                        {(course.price == null || course.price === 0) ? (
+                          <span className="rounded-md bg-emerald-600/90 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">Free</span>
+                        ) : (
+                          <span className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">{Number(course.price).toFixed(0)} €</span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex flex-1 flex-col p-4">
                       <h2 className="font-semibold text-slate-900 line-clamp-2 group-hover:text-indigo-600">
@@ -212,24 +248,25 @@ export default function Courses() {
                       <p className="mt-1 text-sm text-slate-600">
                         {instructorName(course)}
                       </p>
-                      {course.averageRating != null && (
-                        <div className="mt-2 flex items-center gap-1.5 text-sm text-slate-700">
-                          <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
+                      <div className="mt-2 flex items-center gap-2 flex-wrap">
+                        {course.averageRating != null && course.totalReviews > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-sm font-medium text-amber-800">
                             ★ {Number(course.averageRating).toFixed(1)}
+                            <span className="text-amber-700">({course.totalReviews})</span>
                           </span>
-                          {course.totalReviews != null && (
-                            <span className="text-slate-500">({course.totalReviews})</span>
-                          )}
-                        </div>
-                      )}
+                        )}
+                        {course.category && (
+                          <span className="text-xs text-slate-500">{course.category}</span>
+                        )}
+                      </div>
                     </div>
                   </button>
                   <div className="border-t border-slate-100 p-4 pt-0">
                     <Link
                       to={`/courses/${course._id}`}
-                      className="block w-full rounded-lg bg-indigo-600 py-2.5 text-center text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                      className="block w-full rounded-xl bg-indigo-600 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                     >
-                      Enroll
+                      View course
                     </Link>
                   </div>
                 </article>

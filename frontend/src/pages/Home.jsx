@@ -1,162 +1,190 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
-import { CATEGORIES } from '../data/categories.js';
+import PageHero from '../components/PageHero.jsx';
 
-const HOME_CATEGORIES = CATEGORIES;
+/** Hook: true when the element is in view (with threshold). Used for scroll reveal. */
+function useInView(options = {}) {
+  const { threshold = 0.15, rootMargin = '0px 0px -40px 0px' } = options;
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setInView(true);
+      },
+      { threshold, rootMargin }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [threshold, rootMargin]);
+  return [ref, inView];
+}
+
+/**
+ * One row in "Why learn with us": alternating image left/right with text.
+ * Image overlaps into the text card for a layered, premium look (md+ only).
+ * - Even index: text left, image right (image overlaps into left card from the right).
+ * - Odd index: image left, text right (image overlaps into right card from the left).
+ */
+function FeatureRow({ feature, index }) {
+  const [rowRef, inView] = useInView();
+  const imageOnRight = index % 2 === 0; // section 1: image right, section 2: image left, etc.
+
+  const imageTranslateClass = inView
+    ? 'md:translate-x-0'
+    : imageOnRight
+      ? 'md:translate-x-10'
+      : 'md:-translate-x-10';
+
+  const imageOpacityClass = inView ? 'opacity-100' : 'opacity-0';
+  const textEnterClass = inView ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0';
+
+  return (
+    <article ref={rowRef} className="relative py-16 sm:py-20">
+      <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between md:gap-12">
+        {/* Image behind */}
+        <div
+          className={`relative z-10 w-full md:w-[56%] ${imageOnRight ? 'md:order-2' : 'md:order-1'}`}
+        >
+          <div
+            className={`relative h-72 overflow-hidden rounded-2xl bg-slate-100 shadow-lg sm:h-80 md:h-[26rem] ${imageTranslateClass} ${imageOpacityClass} transition-all duration-700 ease-out`}
+          >
+            <img
+              src={feature.image}
+              alt=""
+              className="h-full w-full object-cover object-top scale-[1.03]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/10 to-transparent pointer-events-none" />
+          </div>
+        </div>
+
+        {/* Text card on top (overlaps image on md+) */}
+        <div
+          className={`relative z-20 w-full md:w-[44%] md:max-w-xl ${
+            imageOnRight ? 'md:order-1 md:-mr-16' : 'md:order-2 md:-ml-16'
+          }`}
+        >
+          <div
+            className={`rounded-3xl bg-white border border-slate-100 shadow-xl p-8 lg:p-10 transition-all duration-700 ease-out ${textEnterClass}`}
+          >
+            <h3 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              {feature.title}
+            </h3>
+            <p className="mt-3 text-slate-600 leading-relaxed sm:text-base">
+              {feature.description}
+            </p>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function CategoryIcon({ icon }) {
+  const name = (icon || 'folder').toLowerCase();
+  const path = name === 'code' ? 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4' : name === 'chart' ? 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm-3-5a2 2 0 012-2h2a2 2 0 012 2v2m0 4V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' : name === 'document' ? 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' : name === 'users' ? 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a4 4 0 014-4h3.5M4 21v-1a4 4 0 014-4h3.5' : name === 'chat' ? 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z' : 'M4 6h16M4 12h16M4 18h10';
+  return (
+    <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={path} />
+    </svg>
+  );
+}
 
 const FEATURES = [
   {
     title: 'Learn at your pace',
     description: 'Watch lessons anytime and progress through courses on your own schedule.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
+    image: '/feature-learn-pace.png',
   },
   {
     title: 'Take quizzes',
     description: 'Test your knowledge with quizzes and reinforce what you\'ve learned.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-      </svg>
-    ),
+    image: '/feature-quiz.png',
   },
   {
     title: 'Get certificates',
     description: 'Earn certificates when you complete courses and share your achievements.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-      </svg>
-    ),
+    image: '/feature-certificate.png',
   },
   {
     title: 'Track progress',
     description: 'See your completion status and pick up right where you left off.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-      </svg>
-    ),
+    image: '/feature-progress.png',
   },
 ];
 
-function instructorName(course) {
-  const instr = course.instructor;
-  if (!instr) return 'Instructor';
-  return typeof instr === 'object' ? instr.name || instr.email || 'Instructor' : 'Instructor';
-}
-
 export default function Home() {
-  const navigate = useNavigate();
-  const [courses, setCourses] = useState([]);
-  const [coursesLoading, setCoursesLoading] = useState(true);
-  const [coursesError, setCoursesError] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    async function fetchCourses() {
-      setCoursesLoading(true);
-      setCoursesError(null);
+    async function fetchCategories() {
+      setCategoriesLoading(true);
       try {
-        const res = await api.get('/api/courses');
-        if (!cancelled && res.data?.courses) {
-          setCourses(res.data.courses.slice(0, 6));
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setCoursesError(err.response?.data?.error || err.message || 'Failed to load courses');
-          setCourses([]);
-        }
+        const res = await api.get('/api/categories');
+        if (!cancelled && res.data?.categories) setCategories(res.data.categories);
+      } catch {
+        if (!cancelled) setCategories([]);
       } finally {
-        if (!cancelled) setCoursesLoading(false);
+        if (!cancelled) setCategoriesLoading(false);
       }
     }
-    fetchCourses();
+    fetchCategories();
     return () => { cancelled = true; };
   }, []);
 
   return (
-    <div className="space-y-20 sm:space-y-24">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-2xl bg-slate-900 shadow-xl">
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/40 via-slate-900 to-slate-800" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(99,102,241,0.25),transparent)]" />
-        <div className="relative px-6 py-16 sm:px-10 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Learn skills that matter
-            </h1>
-            <p className="mt-6 text-lg text-slate-300 sm:text-xl">
-              Master new topics with structured courses, quizzes, and certificates. Start learning today.
-            </p>
-            <div className="mt-10">
-              <Link
-                to="/courses"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-8 py-4 text-base font-semibold text-white shadow-lg shadow-indigo-500/30 transition-colors duration-200 hover:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-900"
-              >
-                Browse courses
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+    <>
+      <PageHero
+        variant="large"
+        className="rounded-none shadow-none"
+        title="Learn skills that matter"
+        subtitle="Master new topics with structured courses, quizzes, and certificates."
+        showSearch
+        searchPlaceholder="Search courses, topics, or keywords…"
+        actions={
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-sm font-medium">
+            <Link
+              to="/#categories"
+              className="inline-flex items-center gap-2 text-white/90 transition-colors duration-200 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 focus:ring-offset-slate-900 rounded-lg"
+            >
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white/90">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h10" />
                 </svg>
-              </Link>
-            </div>
+              </span>
+              Browse categories
+            </Link>
+            <span className="text-white/40" aria-hidden>·</span>
+            <Link
+              to="/courses"
+              className="inline-flex items-center gap-2 text-white/90 transition-colors duration-200 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 focus:ring-offset-slate-900 rounded-lg"
+            >
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white/90">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+              </span>
+              View all courses
+            </Link>
           </div>
-        </div>
-      </section>
+        }
+      />
 
-      {/* Categories */}
-      <section>
+      <div className="container mx-auto px-4 py-12 sm:py-16 space-y-20 sm:space-y-24">
+      {/* Categories (API-driven, M2I-style cards) — anchor for "Browse categories" */}
+      <section id="categories">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-6">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Explore by category
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Pick a category to jump straight into relevant courses.
-            </p>
-          </div>
-          <Link
-            to="/courses"
-            className="shrink-0 text-sm font-medium text-indigo-600 transition-colors duration-200 hover:text-indigo-700"
-          >
-            View all categories →
-          </Link>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          {HOME_CATEGORIES.map((cat) => (
-            <Link
-              key={cat.slug}
-              to={`/categories/${cat.slug}`}
-              className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:border-indigo-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 transition-colors duration-200 group-hover:bg-indigo-100">
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h10" />
-                </svg>
-              </span>
-              <span>{cat.title}</span>
-              <svg className="h-4 w-4 text-slate-400 transition-colors duration-200 group-hover:text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Featured courses */}
-      <section>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Featured courses
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Explore popular courses and start your learning journey.
+              Pick a domain to jump straight into relevant courses.
             </p>
           </div>
           <Link
@@ -167,131 +195,79 @@ export default function Home() {
           </Link>
         </div>
 
-        {coursesLoading && (
+        {categoriesLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-                aria-hidden
-              >
-                <div className="aspect-video animate-pulse bg-slate-200" />
-                <div className="space-y-3 p-4">
-                  <div className="h-5 w-3/4 animate-pulse rounded bg-slate-200" />
-                  <div className="h-4 w-1/2 animate-pulse rounded bg-slate-200" />
-                  <div className="h-9 w-full animate-pulse rounded-lg bg-slate-200" />
-                </div>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="rounded-2xl border border-slate-200 bg-white p-6 animate-pulse">
+                <div className="h-12 w-12 rounded-xl bg-slate-200" />
+                <div className="mt-4 h-5 w-2/3 rounded bg-slate-200" />
+                <div className="mt-2 h-4 w-full rounded bg-slate-100" />
+                <div className="mt-2 h-4 w-1/2 rounded bg-slate-100" />
               </div>
             ))}
           </div>
-        )}
-
-        {coursesError && !coursesLoading && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
-            <p className="font-medium">Could not load featured courses</p>
-            <p className="mt-1">{coursesError}</p>
-            <Link to="/courses" className="mt-4 inline-block text-indigo-600 font-medium hover:text-indigo-700">
-              Go to courses →
-            </Link>
-          </div>
-        )}
-
-        {!coursesLoading && !coursesError && courses.length > 0 && (
+        ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
-              <article
-                key={course._id}
-                className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
+            {categories.map((cat) => (
+              <Link
+                key={cat._id}
+                to={`/categories/${cat.slug}`}
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:shadow-md hover:border-indigo-100"
               >
-                <button
-                  type="button"
-                  className="group flex flex-1 flex-col text-left"
-                  onClick={() => navigate(`/courses/${course._id}`)}
-                >
-                  <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-                    {course.thumbnail ? (
-                      <img
-                        src={course.thumbnail}
-                        alt=""
-                        className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
-                        <svg className="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <h3 className="font-semibold text-slate-900 line-clamp-2 group-hover:text-indigo-600">
-                      {course.title}
+                <div className="flex items-start gap-4">
+                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition-colors duration-200 group-hover:bg-indigo-100">
+                    <CategoryIcon icon={cat.icon} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-slate-900 tracking-tight group-hover:text-indigo-700">
+                      {cat.name}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {instructorName(course)}
-                    </p>
-                    {course.averageRating != null && (
-                      <div className="mt-2 flex items-center gap-1.5 text-sm text-slate-700">
-                        <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
-                          ★ {Number(course.averageRating).toFixed(1)}
-                        </span>
-                        {course.totalReviews != null && (
-                          <span className="text-slate-500">({course.totalReviews})</span>
-                        )}
-                      </div>
+                    {cat.description && (
+                      <p className="mt-1 text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                        {cat.description}
+                      </p>
                     )}
+                    <p className="mt-2 text-xs font-medium text-slate-500">
+                      {cat.courseCount ?? 0} course{(cat.courseCount ?? 0) !== 1 ? 's' : ''}
+                      {(cat.subcategories?.length ?? 0) > 0 && ` · ${cat.subcategories.length} subcategories`}
+                    </p>
                   </div>
-                </button>
-                <div className="border-t border-slate-100 p-4 pt-0">
-                  <Link
-                    to={`/courses/${course._id}`}
-                    className="block w-full rounded-lg bg-indigo-600 py-2.5 text-center text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                  >
-                    Enroll
-                  </Link>
+                  <svg className="h-5 w-5 shrink-0 text-slate-400 group-hover:text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
         )}
-
-        {!coursesLoading && !coursesError && courses.length === 0 && (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">
-            <p className="font-medium">No courses yet</p>
-            <p className="mt-1 text-sm">Check back soon for new courses.</p>
-            <Link to="/courses" className="mt-4 inline-block text-indigo-600 font-medium hover:text-indigo-700">
-              Go to courses →
-            </Link>
+        {!categoriesLoading && categories.length === 0 && (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-slate-600">
+            <p className="font-medium">No categories yet</p>
+            <p className="mt-1 text-sm">Categories will appear here once they are added.</p>
           </div>
         )}
       </section>
 
-      {/* Features */}
+      {/* Why learn with us — vertical storytelling, alternating image/text (M2I-style) */}
       <section>
-        <div className="mb-10">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <div className="mx-auto mb-16 max-w-2xl text-center sm:mb-20">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-600/90 sm:text-xs">
+            Learning experience
+          </p>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl sm:tracking-tight">
             Why learn with us
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <div
+            className="mx-auto mt-5 h-px w-12 bg-gradient-to-r from-transparent via-indigo-400/40 to-transparent sm:w-16"
+            aria-hidden
+          />
+          <p className="mt-6 text-base leading-relaxed text-slate-600 sm:text-lg sm:leading-relaxed">
             A focused platform built for effective learning.
           </p>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-col gap-16 sm:gap-20 lg:gap-24">
           {FEATURES.map((feature, i) => (
-            <div
-              key={i}
-              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
-                {feature.icon}
-              </div>
-              <h3 className="mt-4 font-semibold text-slate-900">
-                {feature.title}
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                {feature.description}
-              </p>
-            </div>
+            <FeatureRow key={i} feature={feature} index={i} />
           ))}
         </div>
       </section>
@@ -319,6 +295,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

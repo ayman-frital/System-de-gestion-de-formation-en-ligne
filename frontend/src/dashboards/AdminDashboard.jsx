@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
+import PageHero from '../components/PageHero.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 
 // -------- Shared blocks (consistent with InstructorDashboard) --------
 function LoadingBlock({ message = 'Loading…' }) {
@@ -53,7 +56,7 @@ function StatCard({ label, value, icon }) {
 }
 
 // -------- Users section --------
-function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchChange }) {
+function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchChange, onRoleChange, updatingRoleId }) {
   const filtered = useMemo(() => {
     if (!users?.length) return [];
     const q = (searchQuery || '').trim().toLowerCase();
@@ -64,6 +67,10 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
         (u.email && u.email.toLowerCase().includes(q))
     );
   }, [users, searchQuery]);
+
+  const handleRoleChange = (userId, newRole) => {
+    if (newRole && onRoleChange) onRoleChange(userId, newRole);
+  };
 
   return (
     <section className="space-y-4">
@@ -98,6 +105,7 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
                   <th className="px-4 py-3 font-medium text-slate-700">Name</th>
                   <th className="px-4 py-3 font-medium text-slate-700">Email</th>
                   <th className="px-4 py-3 font-medium text-slate-700">Role</th>
+                  <th className="px-4 py-3 font-medium text-slate-700">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
@@ -118,6 +126,18 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
                         {user.role ?? '—'}
                       </span>
                     </td>
+                    <td className="px-4 py-3">
+                      <select
+                        value={user.role ?? ''}
+                        onChange={(e) => handleRoleChange(user._id, e.target.value)}
+                        disabled={updatingRoleId === user._id}
+                        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
+                      >
+                        <option value="student">student</option>
+                        <option value="instructor">instructor</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -130,55 +150,61 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
 }
 
 // -------- Courses section --------
-function CoursesSection({ courses, loading, error, onRetry }) {
+function CoursesSection({ courses, loading, error, onRetry, onTogglePublish, togglingPublishId }) {
   return (
     <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-slate-900">Courses overview</h3>
+      <h3 className="text-lg font-semibold text-slate-900">Courses</h3>
 
       {loading && <LoadingBlock message="Loading courses…" />}
       {error && <ErrorBlock message={error} onRetry={onRetry} />}
 
       {!loading && !error && (!courses || courses.length === 0) && (
-        <EmptyBlock title="No courses" subtitle="No published courses yet." />
+        <EmptyBlock title="No courses" subtitle="No courses yet." />
       )}
 
       {!loading && !error && courses?.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course) => (
-            <div
-              key={course._id}
-              className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-md"
-            >
-              <div className="aspect-video bg-slate-200 relative">
-                {course.thumbnail ? (
-                  <img src={course.thumbnail} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-sm text-slate-400">
-                    No image
-                  </div>
-                )}
-                {course.isPublished === false ? (
-                  <span className="absolute top-2 right-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">
-                    Draft
+          {courses.map((course) => {
+            const isPublished = course.isPublished !== false;
+            const isToggling = togglingPublishId === course._id;
+            return (
+              <div
+                key={course._id}
+                className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-md"
+              >
+                <div className="aspect-video bg-slate-200 relative">
+                  {course.thumbnail ? (
+                    <img src={course.thumbnail} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-sm text-slate-400">
+                      No image
+                    </div>
+                  )}
+                  <span className={`absolute top-2 right-2 rounded-full px-2 py-0.5 text-xs font-medium text-white ${isPublished ? 'bg-emerald-500' : 'bg-amber-500'}`}>
+                    {isPublished ? 'Published' : 'Draft'}
                   </span>
-                ) : (
-                  <span className="absolute top-2 right-2 rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-medium text-white">
-                    Published
-                  </span>
-                )}
+                </div>
+                <div className="p-4">
+                  <h4 className="font-semibold text-slate-900 line-clamp-2">
+                    {course.title || 'Untitled course'}
+                  </h4>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {course.category || '—'}
+                    {course.instructor &&
+                      ` · ${typeof course.instructor === 'object' ? course.instructor.name : 'Instructor'}`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onTogglePublish?.(course._id, !isPublished)}
+                    disabled={isToggling}
+                    className="mt-3 w-full rounded-lg border border-slate-300 bg-white py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {isToggling ? 'Updating…' : isPublished ? 'Unpublish' : 'Publish'}
+                  </button>
+                </div>
               </div>
-              <div className="p-4">
-                <h4 className="font-semibold text-slate-900 line-clamp-2">
-                  {course.title || 'Untitled course'}
-                </h4>
-                <p className="mt-1 text-xs text-slate-500">
-                  {course.category || '—'}
-                  {course.instructor &&
-                    ` · ${typeof course.instructor === 'object' ? course.instructor.name : 'Instructor'}`}
-                </p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
@@ -187,6 +213,7 @@ function CoursesSection({ courses, loading, error, onRetry }) {
 
 // -------- Main component --------
 export default function AdminDashboard() {
+  const toast = useToast();
   const [users, setUsers] = useState([]);
   const [courses, setCourses] = useState([]);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -194,6 +221,8 @@ export default function AdminDashboard() {
   const [usersError, setUsersError] = useState(null);
   const [coursesError, setCoursesError] = useState(null);
   const [userSearch, setUserSearch] = useState('');
+  const [updatingRoleId, setUpdatingRoleId] = useState(null);
+  const [togglingPublishId, setTogglingPublishId] = useState(null);
 
   const fetchUsers = useCallback(async () => {
     setUsersError(null);
@@ -213,7 +242,7 @@ export default function AdminDashboard() {
     setCoursesError(null);
     setCoursesLoading(true);
     try {
-      const res = await api.get('/api/courses');
+      const res = await api.get('/api/courses/admin');
       setCourses(Array.isArray(res.data?.courses) ? res.data.courses : []);
     } catch (err) {
       setCoursesError(err.response?.data?.error || err.message || 'Failed to load courses');
@@ -222,6 +251,32 @@ export default function AdminDashboard() {
       setCoursesLoading(false);
     }
   }, []);
+
+  const handleRoleChange = async (userId, role) => {
+    setUpdatingRoleId(userId);
+    try {
+      await api.put(`/api/users/${userId}/role`, { role });
+      toast.success('Role updated.');
+      fetchUsers();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to update role.');
+    } finally {
+      setUpdatingRoleId(null);
+    }
+  };
+
+  const handleTogglePublish = async (courseId, isPublished) => {
+    setTogglingPublishId(courseId);
+    try {
+      await api.put(`/api/courses/${courseId}`, { isPublished });
+      toast.success(isPublished ? 'Course published.' : 'Course unpublished.');
+      fetchCourses();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to update.');
+    } finally {
+      setTogglingPublishId(null);
+    }
+  };
 
   useEffect(() => {
     fetchUsers();
@@ -241,12 +296,21 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h2 className="text-xl font-semibold text-slate-900">Admin dashboard</h2>
-        <p className="text-sm text-slate-600">
-          Platform overview, user management, and courses visibility.
-        </p>
-      </header>
+      <PageHero
+        variant="compact"
+        align="left"
+        overlayVariant="slate"
+        title="Admin dashboard"
+        subtitle="Platform overview, user management, courses visibility, and categories."
+        actions={
+          <Link
+            to="/dashboard/admin/categories"
+            className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-slate-900"
+          >
+            Manage categories & subcategories →
+          </Link>
+        }
+      />
 
       {/* Summary cards — derived from users + courses (no dedicated stats API) */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -295,6 +359,8 @@ export default function AdminDashboard() {
         onRetry={fetchUsers}
         searchQuery={userSearch}
         onSearchChange={setUserSearch}
+        onRoleChange={handleRoleChange}
+        updatingRoleId={updatingRoleId}
       />
 
       <CoursesSection
@@ -302,6 +368,8 @@ export default function AdminDashboard() {
         loading={coursesLoading}
         error={coursesError}
         onRetry={fetchCourses}
+        onTogglePublish={handleTogglePublish}
+        togglingPublishId={togglingPublishId}
       />
     </div>
   );

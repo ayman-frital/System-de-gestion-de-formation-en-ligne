@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, useId } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api.js';
+import PageHero from '../components/PageHero.jsx';
 
 const WATCHED_THROTTLE_MS = 15000; // send watched at most every 15s
 const WATCHED_POLL_MS = 5000;      // check video time every 5s
@@ -10,6 +11,59 @@ function CheckIcon({ className = 'h-5 w-5' }) {
     <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
     </svg>
+  );
+}
+
+function ProgressRing({ pct, size = 64, stroke = 8 }) {
+  const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+  const id = useId();
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const dash = (safePct / 100) * c;
+  const gap = c - dash;
+
+  return (
+    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg
+        className="absolute inset-0"
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        aria-hidden
+      >
+        <defs>
+          <linearGradient id={`progressGradient-${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4f46e5" />
+            <stop offset="55%" stopColor="#6366f1" />
+            <stop offset="100%" stopColor="#10b981" />
+          </linearGradient>
+        </defs>
+
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke="rgba(148, 163, 184, 0.35)"
+          strokeWidth={stroke}
+          fill="none"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={`url(#progressGradient-${id})`}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${gap}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </svg>
+
+      <div className="relative flex flex-col items-center leading-none">
+        <span className="text-xs font-semibold text-slate-900">{safePct}%</span>
+      </div>
+    </div>
   );
 }
 
@@ -90,12 +144,13 @@ export default function LearningCourse() {
     try {
       const res = await api.get(`/api/learning/courses/${courseId}/lessons`);
       setData(res.data);
+      const all = getAllLessons(res.data.sections);
       setSelectedLesson((prev) => {
-        const first = getFirstLesson(res.data.sections);
-        if (!first) return null;
-        const all = getAllLessons(res.data.sections);
+        if (!all.length) return null;
         const stillExists = prev && all.some((l) => l._id === prev._id);
-        return stillExists ? all.find((l) => l._id === prev._id) ?? first : first;
+        if (stillExists) return all.find((l) => l._id === prev._id) ?? all[0];
+        const firstIncomplete = all.find((l) => !l.completed);
+        return firstIncomplete ?? all[0];
       });
     } catch (err) {
       setError(err.response?.data?.error || err.response?.data?.message || err.message || 'Failed to load lessons');
@@ -211,12 +266,43 @@ export default function LearningCourse() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-6xl px-4 py-8 relative">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-64 w-[44rem] -translate-x-1/2 rounded-[3rem] bg-gradient-to-b from-indigo-500/10 via-transparent to-transparent blur-2xl"
+        />
+
         <div className="animate-pulse space-y-6">
-          <div className="h-4 w-48 bg-slate-200 rounded" />
-          <div className="h-3 w-full max-w-md bg-slate-100 rounded-full" />
-          <div className="rounded-2xl bg-slate-200 aspect-video w-full" />
-          <div className="h-8 w-2/3 bg-slate-100 rounded-lg" />
+          {/* Hero placeholder */}
+          <div className="h-[120px] rounded-2xl bg-slate-200/70" />
+
+          {/* Overview placeholders */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rounded-2xl bg-white border border-slate-200/70 p-6">
+                <div className="h-3 w-24 bg-slate-200 rounded" />
+                <div className="mt-4 h-10 w-28 bg-slate-200 rounded" />
+                <div className="mt-3 h-3 w-full bg-slate-200 rounded" />
+                <div className="mt-6 h-2 w-full bg-slate-200 rounded-full" />
+              </div>
+            ))}
+          </div>
+
+          {/* Two-column placeholders */}
+          <div className="grid gap-6 lg:grid-cols-[1fr,26rem]">
+            <div className="space-y-6">
+              <div className="rounded-2xl bg-white border border-slate-200/70 p-0 overflow-hidden">
+                <div className="h-[150px] bg-slate-50 border-b border-slate-200/70" />
+                <div className="aspect-video bg-slate-200/70" />
+              </div>
+              <div className="h-[56px] rounded-2xl bg-white border border-slate-200/70" />
+              <div className="h-[86px] rounded-2xl bg-white border border-slate-200/70" />
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200/70 p-0 overflow-hidden">
+              <div className="h-[200px] bg-slate-50 border-b border-slate-200/70" />
+              <div className="h-[260px] bg-slate-100/60" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -279,6 +365,9 @@ export default function LearningCourse() {
   const total = progress.totalLessons ?? 0;
   const completed = progress.completedLessons ?? 0;
   const pct = total ? Math.round((completed / total) * 100) : 0;
+  const isCourseComplete = pct >= 100;
+  const lessonCount = orderedLessons.length;
+  const currentLessonNumber = currentIndex >= 0 ? currentIndex + 1 : null;
   const formatDuration = (d) => {
     if (d == null) return null;
     const n = Number(d);
@@ -288,65 +377,248 @@ export default function LearningCourse() {
   const durationMinutes = selectedLesson?.duration != null ? formatDuration(selectedLesson.duration) : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <Link to={`/courses/${courseId}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors mb-8">
-        <ChevronLeftIcon className="h-4 w-4" />
-        Back to course
-      </Link>
+    <div className="mx-auto max-w-6xl px-4 py-8 relative">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-64 w-[44rem] -translate-x-1/2 rounded-[3rem] bg-gradient-to-b from-indigo-500/10 via-transparent to-transparent blur-2xl"
+      />
+      <PageHero
+        variant="compact"
+        align="left"
+        overlayVariant="indigo"
+        title="Learning"
+        subtitle="Watch lessons, mark complete, and track your progress."
+        breadcrumb={[
+          { label: 'Courses', to: '/courses' },
+          { label: data.course?.title ?? 'Course', to: `/courses/${courseId}` },
+          { label: 'Learning' },
+        ]}
+        className="mb-6"
+      />
 
-      {/* Top progress bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm mb-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Course progress</h2>
-          <span className="text-sm font-medium text-slate-600">{completed} of {total} lessons · {pct}%</span>
+      {/* Course completed banner */}
+      {isCourseComplete && (
+        <div className="rounded-2xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 sm:p-8 mb-8 shadow-sm">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-2xl" aria-hidden>
+              🎉
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-bold text-slate-900">Course completed!</h2>
+              <p className="mt-1 text-sm text-slate-600">You've finished all lessons. Take the quiz to validate your knowledge, then get your certificate.</p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate(`/learning/${courseId}/quiz`)}
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+              >
+                Take quiz
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/learning/${courseId}/certificate`)}
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-white px-5 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+              >
+                <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
+                Get certificate
+              </button>
+            </div>
+          </div>
         </div>
-        <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-indigo-500 transition-all duration-300 ease-out"
-            style={{ width: `${pct}%` }}
-          />
+      )}
+
+      {/* Dashboard overview */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
+        {/* Progress */}
+        <div className="rounded-2xl border border-slate-200 bg-white/80 backdrop-blur p-6 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Progress</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">{pct}%</p>
+              <p className="mt-1 text-sm text-slate-600">
+                {completed} of {total} lessons
+              </p>
+            </div>
+            <ProgressRing pct={pct} size={66} stroke={8} />
+          </div>
+
+          <div className="mt-5 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-500 transition-all duration-300 ease-out"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span
+              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                isCourseComplete ? 'bg-emerald-50 text-emerald-800' : 'bg-indigo-50 text-indigo-800'
+              }`}
+            >
+              {isCourseComplete ? 'Milestone reached' : 'Keep going'}
+            </span>
+          </div>
+        </div>
+
+        {/* Next up */}
+        <div className="rounded-2xl border border-slate-200 bg-white/80 backdrop-blur p-6 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Next up</p>
+              <p className="mt-2 font-semibold text-slate-900 line-clamp-2">
+                {nextLesson?.title ?? (isCourseComplete ? 'All lessons completed' : 'No next lesson')}
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                {nextLesson?.duration != null && formatDuration(nextLesson.duration) != null
+                  ? `${formatDuration(nextLesson.duration)} min ·`
+                  : ''}
+                {nextLesson ? 'Continue your learning path' : 'Pick another lesson from the list'}
+              </p>
+            </div>
+            <div className="shrink-0 rounded-2xl bg-indigo-50 p-3 text-indigo-700 ring-1 ring-indigo-100">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3M5 11h14M7 11v10m10-10v10M6 21h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={goToNext}
+              disabled={!nextLesson}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+            >
+              Continue
+              <ChevronRightIcon />
+            </button>
+          </div>
+        </div>
+
+        {/* Assessments */}
+        <div className="rounded-2xl border border-slate-200 bg-white/80 backdrop-blur p-6 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assess & certify</p>
+          <p className="mt-2 text-sm text-slate-700">
+            {isCourseComplete
+              ? 'Take the quiz and download your certificate.'
+              : 'Quiz and certificate are available once you finish all lessons.'}
+          </p>
+
+          <div className="mt-4 grid gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/learning/${courseId}/quiz`)}
+              disabled={!isCourseComplete}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 14l2-2 2 2 4-4" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 3h10a2 2 0 012 2v14l-7-4-7 4V5a2 2 0 012-2z" />
+              </svg>
+              Take quiz
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate(`/learning/${courseId}/certificate`)}
+              disabled={!isCourseComplete}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 17l-5 3 1-6-4-4 6-1 2-5 2 5 6 1-4 4 1 6-5-3z" />
+              </svg>
+              Get certificate
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-col gap-8 lg:flex-row lg:gap-8">
+      <div className="grid gap-6 lg:grid-cols-[1fr,26rem] lg:gap-8 items-start">
         {/* Left: Video player + lesson info + navigation + mark complete */}
-        <div className="flex-1 min-w-0 space-y-6">
-          <section className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+        <div className="min-w-0 space-y-6">
+          <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
             {/* Current lesson title & metadata */}
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
-                {selectedLesson?.title ?? 'Select a lesson'}
-              </h1>
-              {selectedLesson && (
-                <div className="mt-1.5 flex items-center gap-3 text-sm text-slate-600">
-                  {durationMinutes != null && (
-                    <span className="flex items-center gap-1.5">
-                      <svg className="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      {durationMinutes} min
-                    </span>
-                  )}
-                  {data.course?.title && (
-                    <span className="text-slate-500">· {data.course.title}</span>
+            <div className="p-6 border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h1 className="text-xl font-semibold text-slate-900 tracking-tight line-clamp-2">
+                    {selectedLesson?.title ?? 'Select a lesson'}
+                  </h1>
+
+                  {selectedLesson && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                      {currentLessonNumber != null && lessonCount > 0 && (
+                        <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                          Lesson {currentLessonNumber}/{lessonCount}
+                        </span>
+                      )}
+                      {durationMinutes != null && (
+                        <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                          {durationMinutes} min
+                        </span>
+                      )}
+                      {selectedLesson.completed ? (
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                          <CheckIcon className="h-4 w-4 text-emerald-700" />
+                          Completed
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">
+                          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          Now playing
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
+
+                {data.course?.title && (
+                  <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white/70 px-3 py-2">
+                    <span className="text-xs font-semibold text-slate-500">Course</span>
+                    <span className="text-sm font-semibold text-slate-900">{data.course.title}</span>
+                  </div>
+                )}
+              </div>
             </div>
             {/* Video container */}
-            <div className="rounded-b-xl bg-slate-900 aspect-video">
+            <div className="rounded-b-2xl bg-slate-950 aspect-video relative overflow-hidden">
+              {selectedLesson?.thumbnail && (
+                <img
+                  src={selectedLesson.thumbnail}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover opacity-25"
+                />
+              )}
+              <div
+                aria-hidden
+                className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.35),transparent_55%)]"
+              />
+
               {selectedLesson?.videoUrl ? (
                 <video
                   ref={videoRef}
                   key={selectedLesson._id}
                   src={selectedLesson.videoUrl}
                   controls
-                  className="w-full h-full object-contain"
+                  className="relative w-full h-full object-contain"
                   poster={selectedLesson.thumbnail}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-slate-400 text-base">
-                  {selectedLesson ? 'This lesson has no video' : 'Select a lesson to play'}
+                <div className="relative flex h-full w-full items-center justify-center px-6 text-center">
+                  <div className="max-w-md">
+                    <p className="text-base font-semibold text-slate-200">
+                      {selectedLesson ? 'This lesson has no video' : 'Select a lesson to play'}
+                    </p>
+                    {selectedLesson && (
+                      <p className="mt-2 text-sm text-slate-400">
+                        You can still mark it complete after reviewing the lesson content.
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -358,7 +630,7 @@ export default function LearningCourse() {
               type="button"
               onClick={goToPrevious}
               disabled={!previousLesson}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 transition-colors"
             >
               <ChevronLeftIcon />
               Previous lesson
@@ -367,7 +639,7 @@ export default function LearningCourse() {
               type="button"
               onClick={goToNext}
               disabled={!nextLesson}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 hover:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 transition-colors"
             >
               Next lesson
               <ChevronRightIcon />
@@ -375,7 +647,7 @@ export default function LearningCourse() {
           </div>
 
           {/* Mark complete */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="min-w-0">
               <p className="text-base font-medium text-slate-700">
                 {data.course?.title ?? 'Course'}
@@ -398,7 +670,7 @@ export default function LearningCourse() {
                 type="button"
                 onClick={handleMarkComplete}
                 disabled={completingId === selectedLesson._id}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-70 transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:from-emerald-700 hover:to-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:opacity-70 transition-colors"
               >
                 {completingId === selectedLesson._id ? (
                   <>
@@ -426,70 +698,141 @@ export default function LearningCourse() {
         </div>
 
         {/* Right: Lessons sidebar */}
-        <aside className="w-full lg:w-96 shrink-0">
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden sticky top-4">
-            <div className="p-5 border-b border-slate-100 bg-slate-50/50">
-              <div className="flex justify-between items-center text-sm text-slate-600 mb-2">
-                <span className="font-medium">Progress</span>
-                <span className="font-semibold text-slate-800">{completed} / {total}</span>
+        <aside className="w-full shrink-0 lg:sticky lg:top-24">
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-slate-900 tracking-tight">Learning path</h2>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {completed} / {total} lessons completed
+                  </p>
+                </div>
+                <div className="shrink-0 rounded-2xl bg-indigo-50 p-3 text-indigo-700 ring-1 ring-indigo-100">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-6 4h6M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
+                  </svg>
+                </div>
               </div>
-              <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-indigo-500 transition-all duration-300"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate(`/learning/${courseId}/quiz`)}
-                className="mt-4 w-full rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
-              >
-                Take quiz
-              </button>
-            </div>
-            <div className="p-4">
-              <h2 className="text-base font-semibold text-slate-900 tracking-tight mb-4">Lessons</h2>
-              <div className="space-y-5 max-h-[50vh] overflow-y-auto pr-1">
-                {data.sections.map((section) => (
-                  <div key={section._id}>
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5 px-1">
-                      {section.title}
-                    </h3>
-                    <ul className="space-y-1">
-                      {(section.lessons || []).map((lesson) => {
-                        const isSelected = selectedLesson?._id === lesson._id;
-                        const isCompleted = !!lesson.completed;
-                        return (
-                          <li key={lesson._id}>
-                            <button
-                              type="button"
-                              onClick={() => selectLesson(lesson)}
-                              className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-inset ${
-                                isSelected
-                                  ? 'bg-indigo-50 text-indigo-900 font-semibold border border-indigo-200 shadow-sm'
-                                  : 'text-slate-700 hover:bg-slate-50 border border-transparent'
-                              }`}
-                            >
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
-                                {isCompleted ? (
-                                  <CheckIcon className="h-4 w-4 text-emerald-600" />
-                                ) : (
-                                  (lesson.order != null ? lesson.order + 1 : '—')
-                                )}
-                              </span>
-                              <span className="min-w-0 flex-1 truncate font-medium">{lesson.title}</span>
-                              {lesson.duration != null && formatDuration(lesson.duration) != null && (
-                                <span className="shrink-0 text-xs text-slate-400 font-medium">
-                                  {formatDuration(lesson.duration)} min
-                                </span>
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
+
+              <div className="mt-5 flex items-center gap-4">
+                <ProgressRing pct={pct} size={58} stroke={7} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm text-slate-700">
+                    <span className="font-semibold text-slate-900">{pct}%</span> complete
                   </div>
-                ))}
+                  <div className="mt-2 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-500 transition-all duration-300 ease-out"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 grid gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/learning/${courseId}/quiz`)}
+                  disabled={!isCourseComplete}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                >
+                  Take quiz
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/learning/${courseId}/certificate`)}
+                  disabled={!isCourseComplete}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                >
+                  Get certificate
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-slate-900">Lessons</h3>
+                <span className="text-xs font-medium text-slate-500">{lessonCount} total</span>
+              </div>
+
+              <div className="space-y-4 max-h-[58vh] overflow-y-auto pr-1">
+                {data.sections.map((section) => {
+                  const sectionLessons = section.lessons || [];
+                  const sectionTotal = sectionLessons.length;
+                  const sectionCompleted = sectionLessons.filter((l) => !!l.completed).length;
+
+                  return (
+                    <div
+                      key={section._id}
+                      className="rounded-xl border border-slate-200/60 bg-slate-50/30 p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                          {section.title}
+                        </h4>
+                        <span className="text-xs font-semibold text-slate-600">
+                          {sectionCompleted}/{sectionTotal}
+                        </span>
+                      </div>
+
+                      <ul className="space-y-1.5">
+                        {sectionLessons.map((lesson, idx) => {
+                          const isSelected = selectedLesson?._id === lesson._id;
+                          const isCompleted = !!lesson.completed;
+                          const orderLabel = lesson.order != null ? lesson.order + 1 : idx + 1;
+
+                          return (
+                            <li key={lesson._id}>
+                              <button
+                                type="button"
+                                onClick={() => selectLesson(lesson)}
+                                className={`relative w-full flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
+                                  isSelected
+                                    ? 'bg-indigo-50 text-indigo-900 font-semibold border border-indigo-200 shadow-sm'
+                                    : isCompleted
+                                      ? 'bg-white/60 hover:bg-slate-50 text-slate-500 border border-transparent'
+                                      : 'bg-white/60 hover:bg-slate-50 text-slate-800 border border-transparent'
+                                }`}
+                              >
+                                {isSelected && (
+                                  <span
+                                    aria-hidden
+                                    className="absolute left-0 top-0 bottom-0 w-1 rounded-l-xl bg-indigo-500"
+                                  />
+                                )}
+
+                                <span
+                                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ring-1 ${
+                                    isSelected
+                                      ? 'bg-indigo-600 text-white ring-indigo-200/30'
+                                      : isCompleted
+                                        ? 'bg-emerald-100 text-emerald-800 ring-emerald-200'
+                                        : 'bg-slate-100 text-slate-700 ring-slate-200'
+                                  }`}
+                                >
+                                  {isCompleted ? (
+                                    <CheckIcon className={`h-4 w-4 ${isSelected ? 'text-white' : 'text-emerald-700'}`} />
+                                  ) : (
+                                    orderLabel
+                                  )}
+                                </span>
+
+                                <span className="min-w-0 flex-1 truncate font-medium">{lesson.title}</span>
+
+                                {lesson.duration != null && formatDuration(lesson.duration) != null && (
+                                  <span className="shrink-0 text-xs text-slate-400 font-medium">
+                                    {formatDuration(lesson.duration)} min
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

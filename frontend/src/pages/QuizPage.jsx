@@ -117,8 +117,22 @@ export default function QuizPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-slate-600">Loading quiz…</p>
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-7 w-3/4 bg-slate-200 rounded" />
+          <div className="h-4 w-full bg-slate-100 rounded" />
+          <div className="h-4 w-1/2 bg-slate-100 rounded" />
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div className="h-5 w-full bg-slate-100 rounded" />
+            <div className="h-10 w-full bg-slate-50 rounded" />
+            <div className="h-10 w-full bg-slate-50 rounded" />
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div className="h-5 w-full bg-slate-100 rounded" />
+            <div className="h-10 w-full bg-slate-50 rounded" />
+            <div className="h-10 w-full bg-slate-50 rounded" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -151,35 +165,84 @@ export default function QuizPage() {
   // Show result after submit
   if (result) {
     const passed = result.passed;
+    const questionResults = result.questionResults || [];
     return (
-      <div className="mx-auto max-w-xl space-y-6">
-        <div className={`rounded-xl border p-6 ${passed ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
-          <h2 className="text-lg font-semibold text-slate-900">
-            {passed ? 'Quiz passed' : 'Quiz not passed'}
-          </h2>
-          <p className="mt-2 text-sm text-slate-700">
-            Your score: <strong>{result.score}%</strong> ({result.correctCount} / {result.totalQuestions} correct).
-            Passing score: {result.passingScore}%.
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Submitted at {result.submittedAt ? new Date(result.submittedAt).toLocaleString() : '—'}
-          </p>
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className={`rounded-2xl border-2 p-6 ${passed ? 'border-emerald-200 bg-emerald-50/80' : 'border-amber-200 bg-amber-50/80'}`}>
+          <div className="flex items-start gap-4">
+            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${passed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
+              {passed ? (
+                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+              ) : (
+                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-bold text-slate-900">
+                {passed ? 'Quiz passed!' : 'Not quite there'}
+              </h2>
+              <p className="mt-1 text-sm text-slate-700">
+                Your score: <strong>{result.score}%</strong> ({result.correctCount} / {result.totalQuestions} correct). Passing score: {result.passingScore}%.
+              </p>
+              {result.submittedAt && (
+                <p className="mt-1 text-xs text-slate-500">Submitted {new Date(result.submittedAt).toLocaleString()}</p>
+              )}
+            </div>
+          </div>
         </div>
-        <div className="flex gap-3">
+
+        {questionResults.length > 0 && (
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-base font-semibold text-slate-900 mb-4">Review your answers</h3>
+            <ul className="space-y-4">
+              {questionResults.map((q, idx) => (
+                <li key={q.questionId || idx} className={`rounded-lg border p-4 ${q.correct ? 'border-emerald-200 bg-emerald-50/50' : 'border-red-200 bg-red-50/50'}`}>
+                  <p className="font-medium text-slate-900">{idx + 1}. {q.text}</p>
+                  <div className="mt-2 space-y-1 text-sm">
+                    {q.correct ? (
+                      <p className="text-emerald-700 font-medium">✓ Correct</p>
+                    ) : (
+                      <>
+                        {q.selectedIndex >= 0 && q.options?.[q.selectedIndex] != null && (
+                          <p className="text-red-700">Your answer: {q.options[q.selectedIndex]}</p>
+                        )}
+                        {q.options?.[q.correctIndex] != null && (
+                          <p className="text-emerald-700 font-medium">Correct answer: {q.options[q.correctIndex]}</p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => { setResult(null); setAnswers({}); }}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700"
+            onClick={() => { setResult(null); setAnswers({}); fetchQuiz(); }}
+            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
           >
             Take quiz again
           </button>
           <button
             type="button"
-            onClick={() => navigate(`/courses/${courseId}`)}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors duration-200 hover:bg-slate-50"
+            onClick={() => navigate(`/learning/${courseId}`)}
+            className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
           >
             Back to course
           </button>
+          {passed && (
+            <button
+              type="button"
+              onClick={() => navigate(`/learning/${courseId}/certificate`)}
+              className="rounded-xl border border-emerald-600 bg-emerald-50 px-5 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors inline-flex items-center gap-2"
+            >
+              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
+              Get certificate
+            </button>
+          )}
         </div>
       </div>
     );

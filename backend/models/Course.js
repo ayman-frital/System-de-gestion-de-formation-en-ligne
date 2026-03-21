@@ -16,13 +16,23 @@ const courseSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    // Hierarchical category: one category, one subcategory
+    categoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Category',
+      default: null,
+    },
+    subcategoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Subcategory',
+      default: null,
+    },
+    // Legacy string fields (optional) for backward compatibility
     category: {
       type: String,
-      required: true,
       trim: true,
+      default: null,
     },
-    // Stable subcategory identifier used for routing/filtering on frontend.
-    // Example: "dev-web", "mlops", "excel"
     subcategorySlug: {
       type: String,
       default: null,
@@ -55,5 +65,8 @@ const courseSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+courseSchema.index({ categoryId: 1 });
+courseSchema.index({ subcategoryId: 1 });
 
 module.exports = mongoose.model('Course', courseSchema);

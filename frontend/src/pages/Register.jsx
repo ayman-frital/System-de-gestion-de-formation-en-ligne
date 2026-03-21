@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../services/api.js';
+import { getApiErrorMessage } from '../utils/apiErrors.js';
 
 export default function Register() {
   const { login } = useAuth();
@@ -41,12 +42,12 @@ export default function Register() {
 
       navigate('/login', { replace: true });
     } catch (err) {
-      const message =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Unable to register. Please review your details and try again.';
-      setError(message);
+      setError(
+        getApiErrorMessage(
+          err,
+          'Unable to register. Please review your details and try again.'
+        )
+      );
     } finally {
       setLoading(false);
     }

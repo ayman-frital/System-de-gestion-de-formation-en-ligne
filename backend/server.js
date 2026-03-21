@@ -39,6 +39,8 @@ app.use('/api/learning', require('./routes/learningRoutes'));
 app.use('/api/quizzes', require('./routes/quizRoutes'));
 app.use('/api/reviews', require('./routes/reviewRoutes'));
 app.use('/api/certificates', require('./routes/certificateRoutes'));
+app.use('/api/categories', require('./routes/categoryRoutes'));
+app.use('/api/subcategories', require('./routes/subcategoryRoutes'));
 
 // Health Check Route
 app.get('/api/health', (req, res) => {

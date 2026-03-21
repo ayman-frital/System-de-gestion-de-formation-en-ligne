@@ -566,6 +566,20 @@ exports.submitQuiz = async (req, res) => {
     });
     await attempt.save();
 
+    const questionResults = questions.map((q) => {
+      const a = normalizedAnswers.find((x) => x.question && x.question.toString() === q._id.toString());
+      const selectedIndex = a ? a.selectedIndex : -1;
+      const correct = selectedIndex === q.correctAnswer;
+      return {
+        questionId: q._id,
+        text: q.text,
+        options: q.options,
+        selectedIndex,
+        correctIndex: q.correctAnswer,
+        correct,
+      };
+    });
+
     res.status(201).json({
       message: 'Quiz submitted successfully',
       result: {
@@ -576,6 +590,7 @@ exports.submitQuiz = async (req, res) => {
         passed,
         passingScore: quiz.passingScore,
         submittedAt: attempt.submittedAt,
+        questionResults,
       },
     });
   } catch (error) {

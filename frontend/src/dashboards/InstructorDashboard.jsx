@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
+import PageHero from '../components/PageHero.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import ConfirmModal from '../components/ConfirmModal.jsx';
 
 // -------- Helpers --------
 function getInstructorId(instructor) {
@@ -47,7 +50,15 @@ function EmptyBlock({ title, subtitle, action }) {
 }
 
 // -------- Course cards (list view) --------
-function CourseCard({ course, sectionCount, onManage, onEdit }) {
+function CourseCard({ course, sectionCount, onManage, onEdit, onTogglePublish, togglingPublishId }) {
+  const isPublished = course.isPublished !== false;
+  const isToggling = togglingPublishId === course._id;
+
+  const handleTogglePublish = () => {
+    if (isToggling) return;
+    onTogglePublish(course, !isPublished);
+  };
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-md">
       <div className="aspect-video bg-slate-200 relative">
@@ -58,16 +69,27 @@ function CourseCard({ course, sectionCount, onManage, onEdit }) {
             No image
           </div>
         )}
-        {course.isPublished === false && (
-          <span className="absolute top-2 right-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">
-            Draft
+        <div className="absolute top-2 right-2 flex items-center gap-2">
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${isPublished ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
+            {isPublished ? 'Published' : 'Draft'}
           </span>
-        )}
+          <button
+            type="button"
+            onClick={handleTogglePublish}
+            disabled={isToggling}
+            className="rounded-lg border border-white/80 bg-black/20 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/30 disabled:opacity-50"
+            title={isPublished ? 'Unpublish' : 'Publish'}
+          >
+            {isToggling ? '…' : isPublished ? 'Unpublish' : 'Publish'}
+          </button>
+        </div>
       </div>
       <div className="p-4">
         <h4 className="font-semibold text-slate-900 line-clamp-2">{course.title || 'Untitled course'}</h4>
         <p className="mt-1 text-xs text-slate-500">
-          {course.category || '—'} {sectionCount != null ? ` · ${sectionCount} section(s)` : ''}
+          {course.categoryId?.name ?? course.category ?? '—'}
+          {course.subcategoryId?.name ? ` · ${course.subcategoryId.name}` : ''}
+          {sectionCount != null ? ` · ${sectionCount} section(s)` : ''}
         </p>
         <div className="mt-4 flex gap-2">
           <button
@@ -96,19 +118,44 @@ const LEVEL_OPTIONS = ['beginner', 'intermediate', 'advanced'];
 function CourseForm({ course, onSubmit, onCancel, loading, error }) {
   const [title, setTitle] = useState(course?.title ?? '');
   const [description, setDescription] = useState(course?.description ?? '');
-  const [category, setCategory] = useState(course?.category ?? '');
+  const [categoryId, setCategoryId] = useState(course?.categoryId?._id ?? course?.categoryId ?? '');
+  const [subcategoryId, setSubcategoryId] = useState(course?.subcategoryId?._id ?? course?.subcategoryId ?? '');
   const [thumbnail, setThumbnail] = useState(course?.thumbnail ?? '');
   const [level, setLevel] = useState(course?.level ?? 'beginner');
   const [price, setPrice] = useState(course?.price != null ? String(course.price) : '0');
+
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/api/categories').then((res) => {
+      if (!cancelled && res.data?.categories) setCategories(res.data.categories);
+    }).catch(() => { if (!cancelled) setCategories([]); }).finally(() => { if (!cancelled) setCategoriesLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const selectedCategory = categories.find((c) => c._id === categoryId || c._id === categoryId?._id);
+  const subcategories = selectedCategory?.subcategories ?? [];
+
+  useEffect(() => {
+    if (!subcategories.some((s) => s._id === subcategoryId || s._id === subcategoryId?._id)) {
+      setSubcategoryId('');
+    }
+  }, [categoryId, subcategories, subcategoryId]);
 
   const isEdit = Boolean(course?._id);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!categoryId || !subcategoryId) {
+      return;
+    }
     onSubmit({
       title: title.trim(),
       description: description.trim(),
-      category: category.trim(),
+      categoryId,
+      subcategoryId,
       thumbnail: thumbnail.trim() || undefined,
       level: level || 'beginner',
       price: price === '' ? 0 : Number(price),
@@ -149,15 +196,37 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
         <label htmlFor="course-category" className="block text-xs font-medium text-slate-700 mb-1">
           Category
         </label>
-        <input
+        <select
           id="course-category"
-          type="text"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          value={categoryId?._id ?? categoryId}
+          onChange={(e) => { setCategoryId(e.target.value); setSubcategoryId(''); }}
           required
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          placeholder="e.g. Web Development"
-        />
+          disabled={categoriesLoading}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-70"
+        >
+          <option value="">Select category</option>
+          {categories.map((c) => (
+            <option key={c._id} value={c._id}>{c.name}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="course-subcategory" className="block text-xs font-medium text-slate-700 mb-1">
+          Subcategory
+        </label>
+        <select
+          id="course-subcategory"
+          value={subcategoryId?._id ?? subcategoryId}
+          onChange={(e) => setSubcategoryId(e.target.value)}
+          required
+          disabled={!selectedCategory}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-70"
+        >
+          <option value="">Select subcategory</option>
+          {subcategories.map((s) => (
+            <option key={s._id} value={s._id}>{s.name}</option>
+          ))}
+        </select>
       </div>
       <div>
         <label htmlFor="course-thumbnail" className="block text-xs font-medium text-slate-700 mb-1">
@@ -232,6 +301,8 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
   const [showAddLesson, setShowAddLesson] = useState(false);
   const [editingLessonId, setEditingLessonId] = useState(null);
   const [editingSection, setEditingSection] = useState(false);
+  const [confirmState, setConfirmState] = useState({ open: false, title: '', message: '', onConfirm: null });
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   return (
     <li className="rounded-lg border border-slate-200 bg-white overflow-hidden">
@@ -262,11 +333,7 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  if (!window.confirm('Delete this section and its lessons?')) return;
-                  await api.delete(`/api/sections/${section._id}`);
-                  refetchSections();
-                }}
+                onClick={() => setConfirmState({ open: true, title: 'Delete section', message: 'Delete this section and all its lessons? This cannot be undone.', onConfirm: async () => { await api.delete(`/api/sections/${section._id}`); refetchSections(); } })}
                 className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
               >
                 Delete
@@ -314,11 +381,7 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
                     </button>
                     <button
                       type="button"
-                      onClick={async () => {
-                        if (!window.confirm('Delete this lesson?')) return;
-                        await api.delete(`/api/lessons/${lesson._id}`);
-                        onDeleteLesson?.();
-                      }}
+                      onClick={() => setConfirmState({ open: true, title: 'Delete lesson', message: 'Delete this lesson? This cannot be undone.', onConfirm: async () => { await api.delete(`/api/lessons/${lesson._id}`); onDeleteLesson?.(); } })}
                       className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700 hover:bg-red-100"
                     >
                       Delete
@@ -354,6 +417,24 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
           + Add lesson
         </button>
       </div>
+      <ConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmLabel="Delete"
+        variant="danger"
+        loading={deleteLoading}
+        onConfirm={async () => {
+          setDeleteLoading(true);
+          try {
+            await confirmState.onConfirm?.();
+            setConfirmState({ open: false, title: '', message: '', onConfirm: null });
+          } finally {
+            setDeleteLoading(false);
+          }
+        }}
+        onCancel={() => setConfirmState({ open: false, title: '', message: '', onConfirm: null })}
+      />
     </li>
   );
 }
@@ -504,6 +585,7 @@ function LessonEditForm({ lesson, onSave, onCancel }) {
 
 // -------- Quiz management (instructor) --------
 function QuizManageBlock({ courseId }) {
+  const toast = useToast();
   const [quiz, setQuiz] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -512,6 +594,8 @@ function QuizManageBlock({ courseId }) {
   const [showAddQuestion, setShowAddQuestion] = useState(false);
   const [editingQuiz, setEditingQuiz] = useState(false);
   const [editingQuestionId, setEditingQuestionId] = useState(null);
+  const [confirmState, setConfirmState] = useState({ open: false, title: '', message: '', onConfirm: null });
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const fetchQuiz = useCallback(async () => {
     if (!courseId) return;
@@ -558,15 +642,18 @@ function QuizManageBlock({ courseId }) {
     }
   };
 
-  const handleDeleteQuiz = async () => {
-    if (!quiz?._id || !window.confirm('Delete this quiz and all its questions?')) return;
-    try {
-      await api.delete(`/api/quizzes/${quiz._id}`);
-      setQuiz(null);
-      setQuestions([]);
-    } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to delete quiz');
-    }
+  const handleDeleteQuiz = () => {
+    if (!quiz?._id) return;
+    setConfirmState({
+      open: true,
+      title: 'Delete quiz',
+      message: 'Delete this quiz and all its questions? This cannot be undone.',
+      onConfirm: async () => {
+        await api.delete(`/api/quizzes/${quiz._id}`);
+        setQuiz(null);
+        setQuestions([]);
+      },
+    });
   };
 
   const handleAddQuestion = async (data) => {
@@ -591,14 +678,18 @@ function QuizManageBlock({ courseId }) {
     }
   };
 
-  const handleDeleteQuestion = async (questionId) => {
-    if (!quiz?._id || !window.confirm('Delete this question?')) return;
-    try {
-      await api.delete(`/api/quizzes/${quiz._id}/questions/${questionId}`);
-      fetchQuiz();
-    } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to delete question');
-    }
+  const handleDeleteQuestion = (questionId) => {
+    if (!quiz?._id) return;
+    setConfirmState({
+      open: true,
+      title: 'Delete question',
+      message: 'Delete this question? This cannot be undone.',
+      onConfirm: async () => {
+        await api.delete(`/api/quizzes/${quiz._id}/questions/${questionId}`);
+        setEditingQuestionId(null);
+        fetchQuiz();
+      },
+    });
   };
 
   if (loading) {
@@ -730,6 +821,24 @@ function QuizManageBlock({ courseId }) {
           </>
         )}
       </div>
+      <ConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmLabel="Delete"
+        variant="danger"
+        loading={confirmLoading}
+        onConfirm={async () => {
+          setConfirmLoading(true);
+          try {
+            await confirmState.onConfirm?.();
+            setConfirmState({ open: false, title: '', message: '', onConfirm: null });
+          } finally {
+            setConfirmLoading(false);
+          }
+        }}
+        onCancel={() => setConfirmState({ open: false, title: '', message: '', onConfirm: null })}
+      />
     </div>
   );
 }
@@ -1201,6 +1310,7 @@ function ManageCourseView({ course, onBack, refetchCourses }) {
 // -------- Main dashboard --------
 export default function InstructorDashboard() {
   const { user } = useAuth();
+  const toast = useToast();
   const [view, setView] = useState('list'); // 'list' | 'create' | 'edit' | 'manage'
   const [courses, setCourses] = useState([]);
   const [sectionCounts, setSectionCounts] = useState({});
@@ -1211,6 +1321,7 @@ export default function InstructorDashboard() {
   const [createError, setCreateError] = useState(null);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState(null);
+  const [togglingPublishId, setTogglingPublishId] = useState(null);
 
   const userId = user?.id ?? user?._id;
 
@@ -1279,14 +1390,29 @@ export default function InstructorDashboard() {
     }
   };
 
+  const handleTogglePublish = async (course, nextPublished) => {
+    if (!course?._id) return;
+    setTogglingPublishId(course._id);
+    try {
+      await api.put(`/api/courses/${course._id}`, { isPublished: nextPublished });
+      toast.success(nextPublished ? 'Course published.' : 'Course unpublished.');
+      fetchCourses();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to update.');
+    } finally {
+      setTogglingPublishId(null);
+    }
+  };
+
   return (
     <div className="space-y-8">
-      <header>
-        <h2 className="text-xl font-semibold text-slate-900">Instructor dashboard</h2>
-        <p className="text-sm text-slate-600 mt-0.5">
-          Manage your courses, sections, and lessons.
-        </p>
-      </header>
+      <PageHero
+        variant="compact"
+        align="left"
+        overlayVariant="slate"
+        title="Instructor dashboard"
+        subtitle="Manage your courses, sections, and lessons."
+      />
 
       {view === 'manage' && selectedCourse && (
         <ManageCourseView
@@ -1323,15 +1449,18 @@ export default function InstructorDashboard() {
 
       {view === 'list' && (
         <section>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <h3 className="text-base font-semibold text-slate-800">My courses</h3>
-            <button
-              type="button"
-              onClick={() => setView('create')}
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500"
-            >
-              Create course
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setView('create')}
+                className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 inline-flex items-center gap-2"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                Create course
+              </button>
+            </div>
           </div>
 
           {loading ? (
@@ -1361,6 +1490,8 @@ export default function InstructorDashboard() {
                   sectionCount={sectionCounts[course._id]}
                   onManage={() => { setSelectedCourse(course); setView('manage'); }}
                   onEdit={() => { setSelectedCourse(course); setView('edit'); }}
+                  onTogglePublish={handleTogglePublish}
+                  togglingPublishId={togglingPublishId}
                 />
               ))}
             </div>

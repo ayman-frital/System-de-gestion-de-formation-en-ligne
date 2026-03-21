@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 
 function InstructorInfo({ instructor, className = 'text-slate-600' }) {
   if (!instructor) return <span className={className}>Instructor</span>;
@@ -256,10 +257,13 @@ function ReviewsSection({ courseId, stats, reviews, loading, error }) {
   );
 }
 
+const PENDING_ENROLL_KEY = 'sgf_pending_enroll';
+
 export default function CourseDetails() {
   const { id: courseId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const toast = useToast();
 
   const [course, setCourse] = useState(null);
   const [sectionsWithLessons, setSectionsWithLessons] = useState([]);
@@ -377,17 +381,23 @@ export default function CourseDetails() {
   const handleEnroll = async () => {
     if (!courseId) return;
     if (!user) {
+      try {
+        sessionStorage.setItem(PENDING_ENROLL_KEY, courseId);
+      } catch (_) {}
       navigate('/login', { state: { from: `/courses/${courseId}` } });
       return;
     }
     setEnrolling(true);
+    setError(null);
     try {
       await api.post('/api/enrollments/enroll', { courseId });
       setIsEnrolled(true);
+      toast.success('You\'re enrolled! Redirecting to the course.');
       navigate(`/learning/${courseId}`, { replace: true });
     } catch (err) {
       const msg = err.response?.data?.error || err.message || 'Enrollment failed';
       setError(msg);
+      toast.error(msg);
     } finally {
       setEnrolling(false);
     }

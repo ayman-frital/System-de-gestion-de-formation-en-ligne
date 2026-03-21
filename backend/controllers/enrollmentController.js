@@ -65,7 +65,7 @@ exports.getMyEnrolledCourses = async (req, res) => {
           select: 'name email',
         },
       })
-      .sort({ createdAt: -1 });
+      .sort({ lastAccessedAt: -1, createdAt: -1 });
 
     res.status(200).json({ enrollments });
   } catch (error) {

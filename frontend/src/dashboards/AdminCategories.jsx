@@ -1,0 +1,328 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { api } from '../services/api.js';
+import { useToast } from '../context/ToastContext.jsx';
+import ConfirmModal from '../components/ConfirmModal.jsx';
+import PageHero from '../components/PageHero.jsx';
+
+function LoadingBlock({ message = 'Loading…' }) {
+  return (
+    <div className="flex min-h-[80px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80">
+      <p className="text-sm text-slate-500">{message}</p>
+    </div>
+  );
+}
+
+function ErrorBlock({ message, onRetry }) {
+  return (
+    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
+      <p className="text-sm font-medium">Something went wrong</p>
+      <p className="mt-1 text-xs">{message}</p>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="mt-3 rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-200">
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function AdminCategories() {
+  const toast = useToast();
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [showCreateCategory, setShowCreateCategory] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState({ open: false, id: null, name: '', type: null });
+  const [subcategoryForm, setSubcategoryForm] = useState({ show: false, categoryId: '', editingId: null });
+
+  const fetchCategories = useCallback(async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await api.get('/api/categories');
+      setCategories(res.data?.categories ?? []);
+    } catch (err) {
+      setError(err.response?.data?.error || err.message || 'Failed to load categories');
+      setCategories([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  const handleCreateCategory = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const name = form.name?.value?.trim();
+    const slug = form.slug?.value?.trim().toLowerCase();
+    const description = form.description?.value?.trim() || '';
+    if (!name || !slug) {
+      toast.error('Name and slug are required');
+      return;
+    }
+    try {
+      await api.post('/api/categories', { name, slug, description });
+      toast.success('Category created');
+      setShowCreateCategory(false);
+      fetchCategories();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to create');
+    }
+  };
+
+  const handleUpdateCategory = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const id = form.dataset?.id;
+    if (!id) return;
+    const name = form.name?.value?.trim();
+    const slug = form.slug?.value?.trim().toLowerCase();
+    const description = form.description?.value?.trim() || '';
+    if (!name || !slug) {
+      toast.error('Name and slug are required');
+      return;
+    }
+    try {
+      await api.put(`/api/categories/${id}`, { name, slug, description });
+      toast.success('Category updated');
+      setEditingCategoryId(null);
+      fetchCategories();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to update');
+    }
+  };
+
+  const handleDeleteCategory = async () => {
+    if (!deleteConfirm.id || deleteConfirm.type !== 'category') return;
+    try {
+      await api.delete(`/api/categories/${deleteConfirm.id}`);
+      toast.success('Category deleted');
+      setDeleteConfirm({ open: false, id: null, name: '', type: null });
+      fetchCategories();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to delete');
+    }
+  };
+
+  const handleCreateSubcategory = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const name = form.name?.value?.trim();
+    const slug = form.slug?.value?.trim().toLowerCase();
+    const categoryId = subcategoryForm.categoryId;
+    const description = form.description?.value?.trim() || '';
+    if (!name || !slug || !categoryId) {
+      toast.error('Name, slug, and category are required');
+      return;
+    }
+    try {
+      await api.post('/api/subcategories', { name, slug, categoryId, description });
+      toast.success('Subcategory created');
+      setSubcategoryForm({ show: false, categoryId: '', editingId: null });
+      fetchCategories();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to create');
+    }
+  };
+
+  const handleUpdateSubcategory = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const id = form.dataset?.id;
+    if (!id) return;
+    const name = form.name?.value?.trim();
+    const slug = form.slug?.value?.trim().toLowerCase();
+    const description = form.description?.value?.trim() || '';
+    if (!name || !slug) {
+      toast.error('Name and slug are required');
+      return;
+    }
+    try {
+      await api.put(`/api/subcategories/${id}`, { name, slug, description });
+      toast.success('Subcategory updated');
+      setSubcategoryForm({ show: false, categoryId: '', editingId: null });
+      fetchCategories();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to update');
+    }
+  };
+
+  const handleDeleteSubcategory = async () => {
+    if (!deleteConfirm.id || deleteConfirm.type !== 'subcategory') return;
+    try {
+      await api.delete(`/api/subcategories/${deleteConfirm.id}`);
+      toast.success('Subcategory deleted');
+      setDeleteConfirm({ open: false, id: null, name: '', type: null });
+      fetchCategories();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to delete');
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <PageHero
+        variant="compact"
+        align="left"
+        overlayVariant="slate"
+        title="Categories & subcategories"
+        subtitle="Manage domains and subcategories. Courses are linked to one category and one subcategory."
+      />
+
+      {loading && <LoadingBlock message="Loading categories…" />}
+      {error && <ErrorBlock message={error} onRetry={fetchCategories} />}
+
+      {!loading && !error && (
+        <>
+          <section>
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <h3 className="text-lg font-semibold text-slate-900">Categories</h3>
+              <button
+                type="button"
+                onClick={() => { setShowCreateCategory(true); setEditingCategoryId(null); }}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
+                Add category
+              </button>
+            </div>
+
+            {showCreateCategory && (
+              <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                <h4 className="text-sm font-semibold text-slate-800 mb-3">New category</h4>
+                <form onSubmit={handleCreateCategory} className="space-y-3 max-w-md">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Name</label>
+                    <input name="name" type="text" required placeholder="e.g. Development" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Slug (URL)</label>
+                    <input name="slug" type="text" required placeholder="e.g. development" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Description (optional)</label>
+                    <textarea name="description" rows={2} placeholder="Short description" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700">Create</button>
+                    <button type="button" onClick={() => setShowCreateCategory(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Cancel</button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-4 py-3 text-left font-medium text-slate-700">Name</th>
+                    <th className="px-4 py-3 text-left font-medium text-slate-700">Slug</th>
+                    <th className="px-4 py-3 text-left font-medium text-slate-700">Courses</th>
+                    <th className="px-4 py-3 text-left font-medium text-slate-700">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white">
+                  {categories.map((cat) => (
+                    <React.Fragment key={cat._id}>
+                      <tr className="hover:bg-slate-50/80">
+                        {editingCategoryId === cat._id ? (
+                          <td colSpan={4} className="px-4 py-3">
+                            <form data-id={cat._id} onSubmit={handleUpdateCategory} className="flex flex-wrap items-end gap-3">
+                              <div>
+                                <label className="block text-xs text-slate-600 mb-0.5">Name</label>
+                                <input name="name" type="text" defaultValue={cat.name} className="w-40 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-slate-600 mb-0.5">Slug</label>
+                                <input name="slug" type="text" defaultValue={cat.slug} className="w-32 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-slate-600 mb-0.5">Description</label>
+                                <input name="description" type="text" defaultValue={cat.description} className="w-48 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                              </div>
+                              <button type="submit" className="rounded bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700">Save</button>
+                              <button type="button" onClick={() => setEditingCategoryId(null)} className="rounded border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">Cancel</button>
+                            </form>
+                          </td>
+                        ) : (
+                          <>
+                            <td className="px-4 py-3 font-medium text-slate-900">{cat.name}</td>
+                            <td className="px-4 py-3 text-slate-600">{cat.slug}</td>
+                            <td className="px-4 py-3 text-slate-600">{cat.courseCount ?? 0}</td>
+                            <td className="px-4 py-3">
+                              <button type="button" onClick={() => { setEditingCategoryId(cat._id); setShowCreateCategory(false); }} className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 mr-1">Edit</button>
+                              <button type="button" onClick={() => setDeleteConfirm({ open: true, id: cat._id, name: cat.name, type: 'category' })} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50">Delete</button>
+                              <button type="button" onClick={() => setSubcategoryForm({ show: true, categoryId: cat._id, editingId: null })} className="rounded border border-indigo-200 px-2 py-1 text-xs text-indigo-700 hover:bg-indigo-50 ml-1">+ Sub</button>
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                      {(cat.subcategories?.length > 0 || subcategoryForm.categoryId === cat._id || (subcategoryForm.editingId && cat.subcategories?.some((s) => s._id === subcategoryForm.editingId))) && (
+                        <tr>
+                          <td colSpan={4} className="bg-slate-50/50 px-4 py-2">
+                            <div className="pl-6 space-y-2">
+                              {subcategoryForm.show && subcategoryForm.categoryId === cat._id && !subcategoryForm.editingId && (
+                                <form onSubmit={handleCreateSubcategory} className="flex flex-wrap items-end gap-3 py-2">
+                                  <div>
+                                    <label className="block text-xs text-slate-600 mb-0.5">Subcategory name</label>
+                                    <input name="name" type="text" required placeholder="e.g. Web" className="w-36 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                                  </div>
+                                  <div>
+                                    <label className="block text-xs text-slate-600 mb-0.5">Slug</label>
+                                    <input name="slug" type="text" required placeholder="e.g. web" className="w-28 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                                  </div>
+                                  <div>
+                                    <label className="block text-xs text-slate-600 mb-0.5">Description</label>
+                                    <input name="description" type="text" placeholder="Optional" className="w-40 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                                  </div>
+                                  <button type="submit" className="rounded bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700">Add</button>
+                                  <button type="button" onClick={() => setSubcategoryForm({ show: false, categoryId: '', editingId: null })} className="rounded border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">Cancel</button>
+                                </form>
+                              )}
+                              {cat.subcategories?.map((sub) => (
+                                subcategoryForm.editingId === sub._id ? (
+                                  <form key={sub._id} data-id={sub._id} onSubmit={handleUpdateSubcategory} className="flex flex-wrap items-end gap-3 py-1">
+                                    <input name="name" type="text" defaultValue={sub.name} className="w-36 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                                    <input name="slug" type="text" defaultValue={sub.slug} className="w-28 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                                    <input name="description" type="text" defaultValue={sub.description} className="w-40 rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                                    <button type="submit" className="rounded bg-indigo-600 px-2 py-1.5 text-xs text-white hover:bg-indigo-700">Save</button>
+                                    <button type="button" onClick={() => setSubcategoryForm((p) => ({ ...p, editingId: null }))} className="rounded border border-slate-300 px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50">Cancel</button>
+                                  </form>
+                                ) : (
+                                  <div key={sub._id} className="flex items-center gap-2 text-sm">
+                                    <span className="font-medium text-slate-800">{sub.name}</span>
+                                    <span className="text-slate-500">({sub.slug})</span>
+                                    <span className="text-slate-400">· {sub.courseCount ?? 0} courses</span>
+                                    <button type="button" onClick={() => setSubcategoryForm({ show: true, categoryId: cat._id, editingId: sub._id })} className="rounded border border-slate-300 px-1.5 py-0.5 text-xs text-slate-600 hover:bg-slate-100">Edit</button>
+                                    <button type="button" onClick={() => setDeleteConfirm({ open: true, id: sub._id, name: sub.name, type: 'subcategory' })} className="rounded border border-red-200 px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50">Delete</button>
+                                  </div>
+                                )
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+
+      <ConfirmModal
+        open={deleteConfirm.open}
+        title={`Delete ${deleteConfirm.type === 'subcategory' ? 'subcategory' : 'category'}?`}
+        message={`Delete "${deleteConfirm.name}"? This cannot be undone.${deleteConfirm.type === 'category' ? ' Delete or move subcategories first.' : ''}`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={deleteConfirm.type === 'category' ? handleDeleteCategory : handleDeleteSubcategory}
+        onCancel={() => setDeleteConfirm({ open: false, id: null, name: '', type: null })}
+      />
+    </div>
+  );
+}

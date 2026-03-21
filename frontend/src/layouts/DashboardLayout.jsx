@@ -44,14 +44,24 @@ export default function DashboardLayout() {
               </NavLink>
             )}
             {showAdmin && (
-              <NavLink
-                to="/dashboard/admin"
-                className={({ isActive }) =>
-                  `${navLinkBase} ${isActive ? 'bg-slate-800 text-white' : 'text-slate-100/80'}`
-                }
-              >
-                Admin
-              </NavLink>
+              <>
+                <NavLink
+                  to="/dashboard/admin"
+                  className={({ isActive }) =>
+                    `${navLinkBase} ${isActive ? 'bg-slate-800 text-white' : 'text-slate-100/80'}`
+                  }
+                >
+                  Admin
+                </NavLink>
+                <NavLink
+                  to="/dashboard/admin/categories"
+                  className={({ isActive }) =>
+                    `${navLinkBase} ${isActive ? 'bg-slate-800 text-white' : 'text-slate-100/80'}`
+                  }
+                >
+                  Categories
+                </NavLink>
+              </>
             )}
           </nav>
         </aside>

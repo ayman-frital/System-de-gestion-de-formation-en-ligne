@@ -14,6 +14,21 @@ body {
   }
 }
 
+/* Toast enter animation */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-toast-in {
+  animation: toast-in 0.2s ease-out forwards;
+}
+
 /* Card hover: subtle shadow and smooth transition (use with rounded-xl border bg-white) */
 @layer components {
   .card-hover {

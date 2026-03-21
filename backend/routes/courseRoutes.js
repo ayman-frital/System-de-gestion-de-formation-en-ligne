@@ -7,6 +7,7 @@ const {
   getAllCourses,
   getCourseById,
   getInstructorCourses,
+  getAdminCourses,
   updateCourse,
   deleteCourse,
 } = require('../controllers/courseController');
@@ -16,6 +17,9 @@ router.post('/', authenticateToken, authorizeRole('instructor', 'admin'), create
 
 // Get instructor's own courses (instructor and admin only)
 router.get('/instructor', authenticateToken, authorizeRole('instructor', 'admin'), getInstructorCourses);
+
+// Get all courses for admin (including unpublished)
+router.get('/admin', authenticateToken, authorizeRole('admin'), getAdminCourses);
 
 // Get all published courses
 router.get('/', getAllCourses);

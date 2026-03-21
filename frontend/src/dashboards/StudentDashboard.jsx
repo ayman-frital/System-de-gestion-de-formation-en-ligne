@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
+import PageHero from '../components/PageHero.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -22,6 +24,7 @@ async function downloadCertificatePdf(apiClient, courseId, courseTitle) {
 }
 
 export default function StudentDashboard() {
+  const toast = useToast();
   const [enrollments, setEnrollments] = useState([]);
   const [certificates, setCertificates] = useState([]);
   const [loadingEnrollments, setLoadingEnrollments] = useState(true);
@@ -70,9 +73,11 @@ export default function StudentDashboard() {
     setDownloadErrorId(null);
     try {
       await downloadCertificatePdf(api, courseId, courseTitle);
+      toast.success('Certificate downloaded!');
     } catch (err) {
       console.error('Download failed:', err);
       setDownloadErrorId(courseId);
+      toast.error('Download failed. Try again.');
     } finally {
       setDownloadingId(null);
     }
@@ -80,18 +85,65 @@ export default function StudentDashboard() {
 
   const loading = loadingEnrollments || loadingCertificates;
 
+  const resumeEnrollment = enrollments.length > 0 ? enrollments[0] : null;
+  const otherEnrollments = resumeEnrollment ? enrollments.slice(1) : enrollments;
+
   return (
     <div className="space-y-8">
-      <header>
-        <h2 className="text-xl font-semibold text-slate-900">Student dashboard</h2>
-        <p className="text-sm text-slate-600 mt-0.5">
-          Your enrolled courses and certificates.
-        </p>
-      </header>
+      <PageHero
+        variant="compact"
+        align="left"
+        overlayVariant="slate"
+        title="My learning"
+        subtitle="Continue your courses and access certificates."
+      />
+
+      {resumeEnrollment && !loadingEnrollments && (
+        <section>
+          <h3 className="text-sm font-medium uppercase tracking-wide text-slate-500 mb-3">Resume where you left off</h3>
+          <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white p-5 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="aspect-video w-full sm:w-48 rounded-xl overflow-hidden bg-slate-200 shrink-0">
+                {resumeEnrollment.course?.thumbnail ? (
+                  <img src={resumeEnrollment.course.thumbnail} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center text-slate-400 text-sm">No image</div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="font-semibold text-slate-900">{resumeEnrollment.course?.title || 'Course'}</h4>
+                <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+                  <span>Progress: {Math.round(Number(resumeEnrollment.progress) || 0)}%</span>
+                  {resumeEnrollment.completed && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Completed</span>
+                  )}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    to={`/learning/${resumeEnrollment.course?._id}`}
+                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
+                  >
+                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
+                    Continue learning
+                  </Link>
+                  {resumeEnrollment.completed && (
+                    <Link
+                      to={`/learning/${resumeEnrollment.course?._id}/certificate`}
+                      className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                    >
+                      View certificate
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Enrolled courses */}
       <section>
-        <h3 className="text-base font-semibold text-slate-800 mb-4">My courses</h3>
+        <h3 className="text-base font-semibold text-slate-800 mb-4">{resumeEnrollment ? 'All my courses' : 'My courses'}</h3>
         {loadingEnrollments ? (
           <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80">
             <p className="text-sm text-slate-500">Loading courses…</p>
@@ -102,19 +154,22 @@ export default function StudentDashboard() {
             <p className="text-xs mt-1">{errorEnrollments}</p>
           </div>
         ) : enrollments.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-8 text-center">
-            <p className="text-slate-600 font-medium">No enrolled courses</p>
-            <p className="text-sm text-slate-500 mt-1">Enroll in a course from the Courses page to see it here.</p>
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400 mb-4">
+              <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+            </div>
+            <p className="text-slate-800 font-semibold">No courses yet</p>
+            <p className="mt-1 text-sm text-slate-500">Browse the catalog and enroll to start learning.</p>
             <Link
               to="/courses"
-              className="mt-4 inline-block rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-slate-700"
+              className="mt-5 inline-block rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
             >
               Browse courses
             </Link>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {enrollments.map((enrollment) => {
+            {(otherEnrollments.length ? otherEnrollments : enrollments).map((enrollment) => {
               const course = enrollment.course || {};
               const courseId = course._id;
               const progress = enrollment.progress != null ? Math.round(Number(enrollment.progress)) : 0;
@@ -185,9 +240,12 @@ export default function StudentDashboard() {
             <p className="text-xs mt-1">{errorCertificates}</p>
           </div>
         ) : certificates.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-8 text-center">
-            <p className="text-slate-600 font-medium">No certificates yet</p>
-            <p className="text-sm text-slate-500 mt-1">Complete a course to earn a certificate.</p>
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600 mb-3">
+              <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
+            </div>
+            <p className="text-slate-800 font-medium">No certificates yet</p>
+            <p className="text-sm text-slate-500 mt-1">Finish a course to get your certificate.</p>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
