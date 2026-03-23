@@ -1,7 +1,7 @@
 const Enrollment = require('../models/Enrollment');
 const Course = require('../models/Course');
-const User = require('../models/User');
 const Certificate = require('../models/Certificate');
+const { canManageCourse } = require('../utils/courseAccess');
 
 exports.enrollCourse = async (req, res) => {
   try {
@@ -12,10 +12,13 @@ exports.enrollCourse = async (req, res) => {
       return res.status(400).json({ error: 'Please provide courseId' });
     }
 
-    // Verify course exists
     const course = await Course.findById(courseId);
     if (!course) {
       return res.status(404).json({ error: 'Course not found' });
+    }
+
+    if (!course.isPublished) {
+      return res.status(400).json({ error: 'This course is not open for enrollment yet' });
     }
 
     // Check if already enrolled
@@ -162,8 +165,8 @@ exports.getEnrollees = async (req, res) => {
       return res.status(404).json({ error: 'Course not found' });
     }
 
-    if (course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can view enrollees' });
+    if (!canManageCourse(course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can view enrollees' });
     }
 
     // Get all enrollments for the course

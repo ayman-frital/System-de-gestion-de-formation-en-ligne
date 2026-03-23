@@ -1,26 +1,24 @@
 const Section = require('../models/Section');
 const Course = require('../models/Course');
+const { canManageCourse } = require('../utils/courseAccess');
 
 exports.createSection = async (req, res) => {
   try {
     const { courseId, title, description, order } = req.body;
 
-    // Validate input
     if (!courseId || !title) {
       return res.status(400).json({ error: 'Please provide courseId and title' });
     }
 
-    // Verify course exists and user is instructor
     const course = await Course.findById(courseId);
     if (!course) {
       return res.status(404).json({ error: 'Course not found' });
     }
 
-    if (course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can create sections' });
+    if (!canManageCourse(course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can create sections' });
     }
 
-    // Create section
     const section = new Section({
       course: courseId,
       title,
@@ -43,11 +41,16 @@ exports.getSectionsByCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
 
-    const sections = await Section.find({ course: courseId }).sort({ order: 1 });
-
-    if (!sections) {
-      return res.status(404).json({ error: 'Sections not found' });
+    const course = await Course.findById(courseId);
+    if (!course) {
+      return res.status(404).json({ error: 'Course not found' });
     }
+
+    if (!canManageCourse(course, req.user) && !course.isPublished) {
+      return res.status(404).json({ error: 'Course not found' });
+    }
+
+    const sections = await Section.find({ course: courseId }).sort({ order: 1 });
 
     res.status(200).json({ sections });
   } catch (error) {
@@ -65,12 +68,10 @@ exports.updateSection = async (req, res) => {
       return res.status(404).json({ error: 'Section not found' });
     }
 
-    // Verify authorization
-    if (section.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can update sections' });
+    if (!canManageCourse(section.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can update sections' });
     }
 
-    // Update section
     if (title) section.title = title;
     if (description !== undefined) section.description = description;
     if (order !== undefined) section.order = order;
@@ -95,9 +96,8 @@ exports.deleteSection = async (req, res) => {
       return res.status(404).json({ error: 'Section not found' });
     }
 
-    // Verify authorization
-    if (section.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can delete sections' });
+    if (!canManageCourse(section.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can delete sections' });
     }
 
     await Section.findByIdAndDelete(sectionId);

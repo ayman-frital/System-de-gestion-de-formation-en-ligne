@@ -30,7 +30,20 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = { user, login, logout };
+  /** Updates stored user and optionally the JWT (e.g. after email change). */
+  const updateSession = useCallback(({ user: nextUser, token }) => {
+    if (token) {
+      localStorage.setItem('sgf_token', token);
+    }
+    if (nextUser) {
+      setUser(nextUser);
+      try {
+        localStorage.setItem('sgf_auth', JSON.stringify({ user: nextUser }));
+      } catch (_) {}
+    }
+  }, []);
+
+  const value = { user, login, logout, updateSession };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

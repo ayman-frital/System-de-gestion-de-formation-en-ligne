@@ -1,6 +1,7 @@
 const Quiz = require('../models/Quiz');
 const Question = require('../models/Question');
 const Course = require('../models/Course');
+const { canManageCourse } = require('../utils/courseAccess');
 
 // --- Instructor: create quiz for a course ---
 exports.createQuiz = async (req, res) => {
@@ -16,8 +17,8 @@ exports.createQuiz = async (req, res) => {
     if (!course) {
       return res.status(404).json({ error: 'Course not found' });
     }
-    if (course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can create a quiz' });
+    if (!canManageCourse(course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can create a quiz' });
     }
 
     const existingQuiz = await Quiz.findOne({ course: courseId });
@@ -52,8 +53,8 @@ exports.getQuizByCourse = async (req, res) => {
     if (!course) {
       return res.status(404).json({ error: 'Course not found' });
     }
-    if (course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can view this quiz' });
+    if (!canManageCourse(course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can view this quiz' });
     }
 
     const quiz = await Quiz.findOne({ course: courseId }).populate('createdBy', 'name email');
@@ -78,8 +79,8 @@ exports.updateQuiz = async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ error: 'Quiz not found' });
     }
-    if (quiz.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can update this quiz' });
+    if (!canManageCourse(quiz.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can update this quiz' });
     }
 
     if (title !== undefined) quiz.title = title;
@@ -125,8 +126,8 @@ exports.getQuestions = async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ error: 'Quiz not found' });
     }
-    if (quiz.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can view questions' });
+    if (!canManageCourse(quiz.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can view questions' });
     }
 
     const questions = await Question.find({ quiz: quizId }).sort({ order: 1 });
@@ -186,8 +187,8 @@ exports.updateQuestion = async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ error: 'Quiz not found' });
     }
-    if (quiz.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can update questions' });
+    if (!canManageCourse(quiz.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can update questions' });
     }
 
     const question = await Question.findOne({ _id: questionId, quiz: quizId });
@@ -228,8 +229,8 @@ exports.deleteQuestion = async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ error: 'Quiz not found' });
     }
-    if (quiz.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can delete questions' });
+    if (!canManageCourse(quiz.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can delete questions' });
     }
 
     const question = await Question.findOne({ _id: questionId, quiz: quizId });

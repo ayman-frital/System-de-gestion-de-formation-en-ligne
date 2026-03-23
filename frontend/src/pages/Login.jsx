@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../services/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { getApiErrorMessage } from '../utils/apiErrors.js';
+import { getApiErrorMessage, getPermissionOrApiMessage } from '../utils/apiErrors.js';
 
 const PENDING_ENROLL_KEY = 'sgf_pending_enroll';
 
@@ -70,7 +70,7 @@ export default function Login() {
           try {
             sessionStorage.removeItem(PENDING_ENROLL_KEY);
           } catch (_) {}
-          toast.error(err.response?.data?.error || err.message || 'Enrollment failed');
+          toast.error(getPermissionOrApiMessage(err, 'Enrollment failed'));
           navigate(from, { replace: true });
           return;
         }
@@ -101,60 +101,58 @@ export default function Login() {
   };
 
   return (
-    <div className="mx-auto max-w-md space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
-      <header className="space-y-1">
-        <h2 className="text-lg font-semibold text-slate-900">Sign in to your account</h2>
-        <p className="text-xs text-slate-600">
-          Enter your email and password to continue.
-        </p>
+    <div className="auth-card">
+      <header className="space-y-1.5">
+        <p className="section-kicker">Welcome back</p>
+        <h2 className="text-xl font-semibold tracking-tight text-slate-900">Sign in to your account</h2>
+        <p className="text-sm text-slate-600">Enter your email and password to continue.</p>
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-        <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-700">Email</label>
+        <div className="space-y-1.5">
+          <label className="form-label" htmlFor="login-email">
+            Email
+          </label>
           <input
+            id="login-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm transition-colors duration-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field"
             placeholder="you@example.com"
+            autoComplete="email"
             required
           />
         </div>
-        <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-700">Password</label>
+        <div className="space-y-1.5">
+          <label className="form-label" htmlFor="login-password">
+            Password
+          </label>
           <input
+            id="login-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm transition-colors duration-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field"
             placeholder="••••••••"
+            autoComplete="current-password"
             required
           />
         </div>
 
-        {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-            {error}
-          </p>
-        )}
+        {error && <p className="form-error">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-2 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-70"
-        >
+        <button type="submit" disabled={loading} className="btn-primary mt-1 w-full">
           {loading ? 'Signing in…' : 'Login'}
         </button>
       </form>
 
-      <p className="text-center text-xs text-slate-600">
+      <p className="text-center text-sm text-slate-600">
         Don&apos;t have an account?{' '}
-        <Link to="/register" className="font-medium text-indigo-600 hover:text-indigo-700">
+        <Link to="/register" className="link-primary">
           Sign up
         </Link>
       </p>
     </div>
   );
 }
-

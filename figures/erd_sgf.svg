@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 2400 1600">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="1200" y="40" text-anchor="middle" font-family="Arial" font-size="34" font-weight="bold">ERD SGF (16 entites)</text>
+
+  <defs>
+    <style>
+      .box { fill:#fcfcfc; stroke:#111; stroke-width:2; }
+      .title { font: bold 18px Arial; }
+      .field { font: 14px Arial; }
+      .rel { stroke:#222; stroke-width:2; fill:none; }
+      .lbl { font: 13px Arial; fill:#333; }
+    </style>
+  </defs>
+
+  <!-- Row 1 -->
+  <rect class="box" x="40" y="80" width="320" height="170"/><text class="title" x="60" y="108">USER</text>
+  <text class="field" x="60" y="132">_id, name, email, role</text><text class="field" x="60" y="152">avatar, isActive</text>
+
+  <rect class="box" x="420" y="80" width="320" height="170"/><text class="title" x="440" y="108">CATEGORY</text>
+  <text class="field" x="440" y="132">_id, name, slug</text><text class="field" x="440" y="152">description, icon</text>
+
+  <rect class="box" x="800" y="80" width="320" height="170"/><text class="title" x="820" y="108">SUBCATEGORY</text>
+  <text class="field" x="820" y="132">_id, name, slug</text><text class="field" x="820" y="152">categoryId, description</text>
+
+  <rect class="box" x="1180" y="80" width="360" height="170"/><text class="title" x="1200" y="108">COURSE</text>
+  <text class="field" x="1200" y="132">_id, title, instructor</text><text class="field" x="1200" y="152">categoryId, subcategoryId, level</text><text class="field" x="1200" y="172">price, isPublished</text>
+
+  <!-- Row 2 -->
+  <rect class="box" x="40" y="340" width="320" height="170"/><text class="title" x="60" y="368">SECTION</text>
+  <text class="field" x="60" y="392">_id, course, title, order</text>
+
+  <rect class="box" x="420" y="340" width="320" height="170"/><text class="title" x="440" y="368">LESSON</text>
+  <text class="field" x="440" y="392">_id, section, title, videoUrl</text><text class="field" x="440" y="412">duration, order, isPublished</text>
+
+  <rect class="box" x="800" y="340" width="320" height="170"/><text class="title" x="820" y="368">QUIZ</text>
+  <text class="field" x="820" y="392">_id, course, createdBy, title</text><text class="field" x="820" y="412">passingScore, totalQuestions</text>
+
+  <rect class="box" x="1180" y="340" width="360" height="170"/><text class="title" x="1200" y="368">QUESTION</text>
+  <text class="field" x="1200" y="392">_id, quiz, text, options</text><text class="field" x="1200" y="412">correctAnswer, order</text>
+
+  <!-- Row 3 -->
+  <rect class="box" x="40" y="600" width="320" height="170"/><text class="title" x="60" y="628">ENROLLMENT</text>
+  <text class="field" x="60" y="652">_id, user, course, progress</text><text class="field" x="60" y="672">completed, completedAt</text>
+
+  <rect class="box" x="420" y="600" width="320" height="170"/><text class="title" x="440" y="628">LESSONPROGRESS</text>
+  <text class="field" x="440" y="652">_id, user, lesson, completed</text><text class="field" x="440" y="672">watchedDuration, lastWatchedAt</text>
+
+  <rect class="box" x="800" y="600" width="320" height="170"/><text class="title" x="820" y="628">QUIZATTEMPT</text>
+  <text class="field" x="820" y="652">_id, user, quiz, score</text><text class="field" x="820" y="672">correctCount, passed, submittedAt</text>
+
+  <rect class="box" x="1180" y="600" width="360" height="170"/><text class="title" x="1200" y="628">CERTIFICATE</text>
+  <text class="field" x="1200" y="652">_id, user, course, issuedAt</text>
+
+  <!-- Row 4 -->
+  <rect class="box" x="40" y="860" width="320" height="170"/><text class="title" x="60" y="888">REVIEW</text>
+  <text class="field" x="60" y="912">_id, user, course, rating</text><text class="field" x="60" y="932">comment</text>
+
+  <rect class="box" x="420" y="860" width="420" height="170"/><text class="title" x="440" y="888">COURSEDISCUSSIONTHREAD</text>
+  <text class="field" x="440" y="912">_id, course, author, title, body</text><text class="field" x="440" y="932">replyCount, lastReplyAt</text>
+
+  <rect class="box" x="900" y="860" width="420" height="170"/><text class="title" x="920" y="888">COURSEDISCUSSIONREPLY</text>
+  <text class="field" x="920" y="912">_id, thread, author, body</text>
+
+  <rect class="box" x="1380" y="860" width="360" height="170"/><text class="title" x="1400" y="888">MESSAGE</text>
+  <text class="field" x="1400" y="912">_id, sender, recipient</text><text class="field" x="1400" y="932">body, readAt</text>
+
+  <!-- Relationships -->
+  <line class="rel" x1="740" y1="165" x2="800" y2="165"/><text class="lbl" x="748" y="154">1..n</text>
+  <line class="rel" x1="1120" y1="165" x2="1180" y2="165"/><text class="lbl" x="1126" y="154">1..n</text>
+  <line class="rel" x1="740" y1="210" x2="1180" y2="210"/><text class="lbl" x="890" y="230">Category -> Course</text>
+  <line class="rel" x1="360" y1="165" x2="1180" y2="125"/><text class="lbl" x="760" y="118">User (instructor) -> Course</text>
+
+  <line class="rel" x1="1360" y1="250" x2="200" y2="340"/><text class="lbl" x="700" y="315">Course -> Section</text>
+  <line class="rel" x1="360" y1="425" x2="420" y2="425"/><text class="lbl" x="365" y="415">1..n</text>
+  <line class="rel" x1="740" y1="425" x2="800" y2="425"/><text class="lbl" x="745" y="415">1..n</text>
+  <line class="rel" x1="1120" y1="425" x2="1180" y2="425"/><text class="lbl" x="1125" y="415">1..n</text>
+
+  <line class="rel" x1="200" y1="250" x2="200" y2="600"/><text class="lbl" x="210" y="430">User -> Enrollment</text>
+  <line class="rel" x1="1360" y1="250" x2="220" y2="600"/><text class="lbl" x="780" y="450">Course -> Enrollment</text>
+  <line class="rel" x1="200" y1="250" x2="580" y2="600"/><text class="lbl" x="390" y="470">User -> LessonProgress</text>
+  <line class="rel" x1="580" y1="510" x2="580" y2="600"/><text class="lbl" x="590" y="560">Lesson -> LessonProgress</text>
+  <line class="rel" x1="200" y1="250" x2="960" y2="600"/><text class="lbl" x="530" y="520">User -> QuizAttempt</text>
+  <line class="rel" x1="960" y1="510" x2="960" y2="600"/><text class="lbl" x="970" y="560">Quiz -> QuizAttempt</text>
+  <line class="rel" x1="200" y1="250" x2="1360" y2="600"/><text class="lbl" x="1120" y="560">User -> Certificate</text>
+  <line class="rel" x1="1360" y1="250" x2="1360" y2="600"/><text class="lbl" x="1370" y="430">Course -> Certificate</text>
+
+  <line class="rel" x1="200" y1="250" x2="200" y2="860"/><text class="lbl" x="210" y="730">User -> Review</text>
+  <line class="rel" x1="1360" y1="250" x2="220" y2="860"/><text class="lbl" x="800" y="700">Course -> Review</text>
+  <line class="rel" x1="1360" y1="250" x2="630" y2="860"/><text class="lbl" x="1010" y="700">Course -> Thread</text>
+  <line class="rel" x1="200" y1="250" x2="650" y2="860"/><text class="lbl" x="430" y="620">User(author) -> Thread</text>
+  <line class="rel" x1="840" y1="945" x2="900" y2="945"/><text class="lbl" x="848" y="936">1..n</text>
+  <line class="rel" x1="200" y1="250" x2="1110" y2="860"/><text class="lbl" x="640" y="760">User(author) -> Reply</text>
+
+  <line class="rel" x1="200" y1="250" x2="1560" y2="860"/><text class="lbl" x="980" y="820">User(sender/recipient) -> Message</text>
+</svg>

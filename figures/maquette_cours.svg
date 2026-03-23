@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="950" viewBox="0 0 1400 950">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <text x="700" y="36" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold">Maquette Detail Cours</text>
+
+  <rect x="30" y="60" width="1340" height="70" fill="#f7f7f7" stroke="#111" stroke-width="2"/>
+  <text x="55" y="103" font-family="Arial" font-size="20">Header + Breadcrumb</text>
+
+  <rect x="30" y="145" width="1340" height="150" fill="#fbfbfb" stroke="#111" stroke-width="2"/>
+  <text x="55" y="185" font-family="Arial" font-size="28">Titre du cours</text>
+  <text x="55" y="220" font-family="Arial" font-size="16">Instructeur | Note | Etudiants | Duree</text>
+  <text x="55" y="248" font-family="Arial" font-size="15">Courte description du cours...</text>
+  <rect x="1140" y="185" width="200" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1240" y="217" text-anchor="middle" font-family="Arial" font-size="16">S'inscrire</text>
+
+  <!-- Left main -->
+  <rect x="30" y="315" width="900" height="600" fill="#fff" stroke="#111" stroke-width="2"/>
+  <rect x="50" y="335" width="860" height="50" fill="#f7f7f7" stroke="#111" stroke-width="2"/>
+  <text x="70" y="367" font-family="Arial" font-size="16">Apercu | Curriculum | Avis | Discussion</text>
+
+  <text x="60" y="420" font-family="Arial" font-size="20">Curriculum</text>
+  <rect x="60" y="440" width="840" height="60" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="80" y="475" font-family="Arial" font-size="16">Section 1: Introduction (3 lecons)</text>
+  <rect x="60" y="510" width="840" height="55" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="80" y="543" font-family="Arial" font-size="15">Lecon 1 - 08:23</text>
+  <rect x="60" y="570" width="840" height="55" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="80" y="603" font-family="Arial" font-size="15">Lecon 2 - 11:40</text>
+  <rect x="60" y="630" width="840" height="60" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="80" y="665" font-family="Arial" font-size="16">Section 2: Pratique avancee (5 lecons)</text>
+
+  <rect x="60" y="710" width="410" height="180" fill="#fbfbfb" stroke="#111" stroke-width="2"/>
+  <text x="80" y="745" font-family="Arial" font-size="18">Quiz</text>
+  <text x="80" y="775" font-family="Arial" font-size="15">- Quiz de fin de module</text>
+  <text x="80" y="802" font-family="Arial" font-size="15">- Score de passage: 70%</text>
+
+  <rect x="490" y="710" width="410" height="180" fill="#fbfbfb" stroke="#111" stroke-width="2"/>
+  <text x="510" y="745" font-family="Arial" font-size="18">Avis</text>
+  <text x="510" y="775" font-family="Arial" font-size="15">- Note moyenne: 4.8/5</text>
+  <text x="510" y="802" font-family="Arial" font-size="15">- Commentaires et retours</text>
+
+  <!-- Right summary -->
+  <rect x="950" y="315" width="420" height="600" fill="#fbfbfb" stroke="#111" stroke-width="2"/>
+  <text x="970" y="355" font-family="Arial" font-size="20">Resume du cours</text>
+  <rect x="970" y="380" width="380" height="180" fill="#f0f0f0" stroke="#111"/>
+  <text x="980" y="585" font-family="Arial" font-size="16">Prix: 49 EUR</text>
+  <text x="980" y="615" font-family="Arial" font-size="16">Progression: 36%</text>
+  <rect x="980" y="640" width="360" height="24" fill="#eee" stroke="#111"/>
+  <rect x="980" y="640" width="130" height="24" fill="#cfcfcf" stroke="#111"/>
+  <rect x="980" y="690" width="360" height="50" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1160" y="722" text-anchor="middle" font-family="Arial" font-size="16">Continuer</text>
+
+  <text x="970" y="790" font-family="Arial" font-size="18">Discussion</text>
+  <rect x="970" y="810" width="380" height="90" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="985" y="840" font-family="Arial" font-size="14">Thread 1: Question sur chapitre 2</text>
+  <text x="985" y="865" font-family="Arial" font-size="14">Thread 2: Ressources supplementaires</text>
+</svg>

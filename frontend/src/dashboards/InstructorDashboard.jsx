@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
+import CourseThumbnail from '../components/CourseThumbnail.jsx';
+import CourseThumbnailEditor from '../components/CourseThumbnailEditor.jsx';
 import PageHero from '../components/PageHero.jsx';
+import { DashboardLoadError } from '../components/RequestErrorAlert.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import { getPermissionOrApiMessage, normalizeLoadError } from '../utils/apiErrors.js';
 
 // -------- Helpers --------
 function getInstructorId(instructor) {
@@ -15,35 +19,17 @@ function getInstructorId(instructor) {
 // -------- Loading / Error / Empty blocks --------
 function LoadingBlock({ message = 'Loading…' }) {
   return (
-    <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80">
-      <p className="text-sm text-slate-500">{message}</p>
-    </div>
-  );
-}
-
-function ErrorBlock({ message, onRetry }) {
-  return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-      <p className="text-sm font-medium">Something went wrong</p>
-      <p className="text-xs mt-1">{message}</p>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-3 rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-200"
-        >
-          Try again
-        </button>
-      )}
+    <div className="state-loading min-h-[120px]">
+      <p>{message}</p>
     </div>
   );
 }
 
 function EmptyBlock({ title, subtitle, action }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-8 text-center">
-      <p className="text-slate-600 font-medium">{title}</p>
-      {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
+    <div className="surface-muted px-8 py-10 text-center">
+      <p className="font-semibold text-slate-800">{title}</p>
+      {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       {action}
     </div>
   );
@@ -60,15 +46,9 @@ function CourseCard({ course, sectionCount, onManage, onEdit, onTogglePublish, t
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-md">
+    <div className="surface-interactive overflow-hidden">
       <div className="aspect-video bg-slate-200 relative">
-        {course.thumbnail ? (
-          <img src={course.thumbnail} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className="h-full w-full flex items-center justify-center text-slate-400 text-sm">
-            No image
-          </div>
-        )}
+        <CourseThumbnail course={course} imgClassName="h-full w-full object-cover" />
         <div className="absolute top-2 right-2 flex items-center gap-2">
           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${isPublished ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
             {isPublished ? 'Published' : 'Draft'}
@@ -91,19 +71,11 @@ function CourseCard({ course, sectionCount, onManage, onEdit, onTogglePublish, t
           {course.subcategoryId?.name ? ` · ${course.subcategoryId.name}` : ''}
           {sectionCount != null ? ` · ${sectionCount} section(s)` : ''}
         </p>
-        <div className="mt-4 flex gap-2">
-          <button
-            type="button"
-            onClick={() => onManage(course)}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500"
-          >
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => onManage(course)} className="btn-primary btn-sm">
             Manage
           </button>
-          <button
-            type="button"
-            onClick={() => onEdit(course)}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
+          <button type="button" onClick={() => onEdit(course)} className="btn-secondary btn-sm">
             Edit
           </button>
         </div>
@@ -144,6 +116,10 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
     }
   }, [categoryId, subcategories, subcategoryId]);
 
+  useEffect(() => {
+    setThumbnail(course?.thumbnail ?? '');
+  }, [course?._id, course?.thumbnail]);
+
   const isEdit = Boolean(course?._id);
 
   const handleSubmit = (e) => {
@@ -156,14 +132,14 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
       description: description.trim(),
       categoryId,
       subcategoryId,
-      thumbnail: thumbnail.trim() || undefined,
+      thumbnail: thumbnail.trim() ? thumbnail.trim() : null,
       level: level || 'beginner',
       price: price === '' ? 0 : Number(price),
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
       <div>
         <label htmlFor="course-title" className="block text-xs font-medium text-slate-700 mb-1">
           Title
@@ -228,19 +204,11 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
           ))}
         </select>
       </div>
-      <div>
-        <label htmlFor="course-thumbnail" className="block text-xs font-medium text-slate-700 mb-1">
-          Thumbnail URL
-        </label>
-        <input
-          id="course-thumbnail"
-          type="url"
-          value={thumbnail}
-          onChange={(e) => setThumbnail(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          placeholder="https://..."
-        />
-      </div>
+      <CourseThumbnailEditor
+        value={thumbnail}
+        onChange={setThumbnail}
+        disabled={loading}
+      />
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor="course-level" className="block text-xs font-medium text-slate-700 mb-1">
@@ -298,11 +266,13 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
 
 // -------- Manage course: sections & lessons --------
 function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLesson, onDeleteLesson, onEditSection, onDeleteSection, refetchSections }) {
+  const toast = useToast();
   const [showAddLesson, setShowAddLesson] = useState(false);
   const [editingLessonId, setEditingLessonId] = useState(null);
   const [editingSection, setEditingSection] = useState(false);
   const [confirmState, setConfirmState] = useState({ open: false, title: '', message: '', onConfirm: null });
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [publishingId, setPublishingId] = useState(null);
 
   return (
     <li className="rounded-lg border border-slate-200 bg-white overflow-hidden">
@@ -365,27 +335,70 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
                       {lesson.order != null ? lesson.order + 1 : '—'}
                     </span>
                     <div className="min-w-0">
-                      <p className="font-medium text-slate-800 truncate">{lesson.title || 'Untitled lesson'}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-medium text-slate-800 truncate">{lesson.title || 'Untitled lesson'}</p>
+                        {lesson.isPublished === true ? (
+                          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200/80">
+                            Published
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 ring-1 ring-amber-300/80">
+                            Draft
+                          </span>
+                        )}
+                      </div>
                       {lesson.duration != null && lesson.duration > 0 && (
                         <p className="text-xs text-slate-500">{Math.floor(lesson.duration / 60)} min</p>
                       )}
+                      {lesson.isPublished !== true && (
+                        <p className="text-xs text-amber-800/90 mt-1">
+                          Hidden from the public course page until published.
+                        </p>
+                      )}
                     </div>
                   </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      type="button"
-                      onClick={() => setEditingLessonId(lesson._id)}
-                      className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                  <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                    {lesson.isPublished !== true && (
+                      <button
+                        type="button"
+                        disabled={publishingId === lesson._id}
+                        onClick={async () => {
+                          setPublishingId(lesson._id);
+                          try {
+                            await api.put(`/api/lessons/${lesson._id}`, { isPublished: true });
+                            toast.success('Lesson published and visible on the course page.');
+                            onEditLesson?.();
+                          } catch (err) {
+                            toast.error(getPermissionOrApiMessage(err, 'Could not publish lesson'));
+                          } finally {
+                            setPublishingId(null);
+                          }
+                        }}
+                        className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {publishingId === lesson._id ? 'Publishing…' : 'Publish'}
+                      </button>
+                    )}
+                    <div
+                      className={`flex gap-1 transition-opacity ${
+                        lesson.isPublished !== true ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                      }`}
                     >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmState({ open: true, title: 'Delete lesson', message: 'Delete this lesson? This cannot be undone.', onConfirm: async () => { await api.delete(`/api/lessons/${lesson._id}`); onDeleteLesson?.(); } })}
-                      className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700 hover:bg-red-100"
-                    >
-                      Delete
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingLessonId(lesson._id)}
+                        className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmState({ open: true, title: 'Delete lesson', message: 'Delete this lesson? This cannot be undone.', onConfirm: async () => { await api.delete(`/api/lessons/${lesson._id}`); onDeleteLesson?.(); } })}
+                        className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700 hover:bg-red-100"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
@@ -474,6 +487,7 @@ function LessonAddForm({ sectionId, order, onSuccess, onCancel }) {
   const [videoUrl, setVideoUrl] = useState('');
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('0');
+  const [isPublished, setIsPublished] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -489,10 +503,11 @@ function LessonAddForm({ sectionId, order, onSuccess, onCancel }) {
         description: description.trim() || undefined,
         duration: duration === '' ? 0 : Number(duration),
         order,
+        isPublished,
       });
       onSuccess?.();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to add lesson');
+      setError(getPermissionOrApiMessage(err, 'Failed to add lesson'));
     } finally {
       setLoading(false);
     }
@@ -531,6 +546,20 @@ function LessonAddForm({ sectionId, order, onSuccess, onCancel }) {
         placeholder="Duration (seconds)"
         className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
       />
+      <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+        <input
+          type="checkbox"
+          checked={isPublished}
+          onChange={(e) => setIsPublished(e.target.checked)}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+        />
+        <span className="min-w-0">
+          <span className="font-medium text-slate-800">Published (visible on course page)</span>
+          <span className="mt-0.5 block text-xs text-slate-600">
+            Turn off to save as a draft. Draft lessons stay in your dashboard but are hidden from learners.
+          </span>
+        </span>
+      </label>
       {error && <p className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={loading} className="rounded bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700 disabled:opacity-50">
@@ -549,36 +578,76 @@ function LessonEditForm({ lesson, onSave, onCancel }) {
   const [videoUrl, setVideoUrl] = useState(lesson?.videoUrl ?? '');
   const [description, setDescription] = useState(lesson?.description ?? '');
   const [duration, setDuration] = useState(lesson?.duration != null ? String(lesson.duration) : '0');
+  const [isPublished, setIsPublished] = useState(lesson?.isPublished !== false);
+
+  useEffect(() => {
+    setTitle(lesson?.title ?? '');
+    setVideoUrl(lesson?.videoUrl ?? '');
+    setDescription(lesson?.description ?? '');
+    setDuration(lesson?.duration != null ? String(lesson.duration) : '0');
+    setIsPublished(lesson?.isPublished !== false);
+  }, [lesson]);
 
   return (
-    <div className="flex-1 flex gap-2 flex-wrap items-center py-1">
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Title"
-        className="min-w-[120px] rounded border border-slate-300 px-2 py-1.5 text-sm"
-      />
-      <input
-        type="url"
-        value={videoUrl}
-        onChange={(e) => setVideoUrl(e.target.value)}
-        placeholder="Video URL"
-        className="min-w-[180px] rounded border border-slate-300 px-2 py-1.5 text-sm"
-      />
-      <input
-        type="number"
-        min="0"
-        value={duration}
-        onChange={(e) => setDuration(e.target.value)}
-        className="w-20 rounded border border-slate-300 px-2 py-1.5 text-sm"
-      />
-      <button type="button" onClick={() => onSave({ title, videoUrl, description, duration: duration === '' ? 0 : Number(duration) })} className="rounded bg-indigo-600 px-2 py-1.5 text-xs text-white hover:bg-indigo-700">
-        Save
-      </button>
-      <button type="button" onClick={onCancel} className="rounded border border-slate-300 px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
-        Cancel
-      </button>
+    <div className="flex w-full flex-col gap-3 py-1">
+      <div className="flex flex-1 flex-wrap items-center gap-2">
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Title"
+          className="min-w-[120px] flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
+        />
+        <input
+          type="url"
+          value={videoUrl}
+          onChange={(e) => setVideoUrl(e.target.value)}
+          placeholder="Video URL"
+          className="min-w-[180px] flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
+        />
+        <input
+          type="number"
+          min="0"
+          value={duration}
+          onChange={(e) => setDuration(e.target.value)}
+          title="Duration in seconds"
+          placeholder="sec"
+          className="w-24 rounded border border-slate-300 px-2 py-1.5 text-sm"
+        />
+      </div>
+      <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-sm">
+        <input
+          type="checkbox"
+          checked={isPublished}
+          onChange={(e) => setIsPublished(e.target.checked)}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+        />
+        <span className="min-w-0">
+          <span className="font-medium text-slate-800">Published (visible on course page)</span>
+          <span className="mt-0.5 block text-xs text-slate-600">
+            Uncheck to hide this lesson from the public course page without deleting it.
+          </span>
+        </span>
+      </label>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() =>
+            onSave({
+              title,
+              videoUrl,
+              description,
+              duration: duration === '' ? 0 : Number(duration),
+              isPublished,
+            })}
+          className="rounded bg-indigo-600 px-2 py-1.5 text-xs text-white hover:bg-indigo-700"
+        >
+          Save
+        </button>
+        <button type="button" onClick={onCancel} className="rounded border border-slate-300 px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }
@@ -610,7 +679,7 @@ function QuizManageBlock({ courseId }) {
         setQuiz(null);
         setQuestions([]);
       } else {
-        setError(err.response?.data?.error || err.message || 'Failed to load quiz');
+        setError(getPermissionOrApiMessage(err, 'Failed to load quiz'));
       }
     } finally {
       setLoading(false);
@@ -627,7 +696,7 @@ function QuizManageBlock({ courseId }) {
       setShowCreateQuiz(false);
       fetchQuiz();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to create quiz');
+      setError(getPermissionOrApiMessage(err, 'Failed to create quiz'));
     }
   };
 
@@ -638,7 +707,7 @@ function QuizManageBlock({ courseId }) {
       setEditingQuiz(false);
       fetchQuiz();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to update quiz');
+      setError(getPermissionOrApiMessage(err, 'Failed to update quiz'));
     }
   };
 
@@ -663,7 +732,7 @@ function QuizManageBlock({ courseId }) {
       setShowAddQuestion(false);
       fetchQuiz();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to add question');
+      setError(getPermissionOrApiMessage(err, 'Failed to add question'));
     }
   };
 
@@ -674,7 +743,7 @@ function QuizManageBlock({ courseId }) {
       setEditingQuestionId(null);
       fetchQuiz();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to update question');
+      setError(getPermissionOrApiMessage(err, 'Failed to update question'));
     }
   };
 
@@ -1142,7 +1211,7 @@ function SectionAddForm({ courseId, order, onSuccess, onCancel }) {
       });
       onSuccess?.();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to add section');
+      setError(getPermissionOrApiMessage(err, 'Failed to add section'));
     } finally {
       setLoading(false);
     }
@@ -1205,7 +1274,7 @@ function ManageCourseView({ course, onBack, refetchCourses }) {
         });
       });
     } catch (err) {
-      setErrorSections(err.response?.data?.error || err.message || 'Failed to load sections');
+      setErrorSections(normalizeLoadError(err, 'Failed to load sections'));
       setSections([]);
     } finally {
       setLoadingSections(false);
@@ -1346,7 +1415,7 @@ export default function InstructorDashboard() {
       );
       setSectionCounts(counts);
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to load courses');
+      setError(normalizeLoadError(err, 'Failed to load courses'));
       setCourses([]);
       setSectionCounts({});
     } finally {
@@ -1384,7 +1453,7 @@ export default function InstructorDashboard() {
       setSelectedCourse(null);
       fetchCourses();
     } catch (err) {
-      setEditError(err.response?.data?.error || err.message || 'Failed to update course');
+      setEditError(getPermissionOrApiMessage(err, 'Failed to update course'));
     } finally {
       setEditLoading(false);
     }
@@ -1398,7 +1467,7 @@ export default function InstructorDashboard() {
       toast.success(nextPublished ? 'Course published.' : 'Course unpublished.');
       fetchCourses();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to update.');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to update.'));
     } finally {
       setTogglingPublishId(null);
     }
@@ -1407,9 +1476,9 @@ export default function InstructorDashboard() {
   return (
     <div className="space-y-8">
       <PageHero
-        variant="compact"
-        align="left"
-        overlayVariant="slate"
+        variant="large"
+        overlayVariant="indigo"
+        className="rounded-none shadow-none"
         title="Instructor dashboard"
         subtitle="Manage your courses, sections, and lessons."
       />
@@ -1466,7 +1535,7 @@ export default function InstructorDashboard() {
           {loading ? (
             <LoadingBlock message="Loading your courses…" />
           ) : error ? (
-            <ErrorBlock message={error} onRetry={fetchCourses} />
+            <DashboardLoadError error={error} onRetry={fetchCourses} />
           ) : instructorCourses.length === 0 ? (
             <EmptyBlock
               title="No courses yet"

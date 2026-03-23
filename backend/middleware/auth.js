@@ -1,5 +1,16 @@
 const jwt = require('jsonwebtoken');
 
+/** Sets req.user when a valid Bearer token is present; otherwise continues without user. */
+const optionalAuthenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return next();
+  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+    if (!err) req.user = user;
+    next();
+  });
+};
+
 const authenticateToken = (req, res, next) => {
   try {
     const authHeader = req.headers['authorization'];
@@ -21,4 +32,4 @@ const authenticateToken = (req, res, next) => {
   }
 };
 
-module.exports = { authenticateToken };
+module.exports = { authenticateToken, optionalAuthenticateToken };

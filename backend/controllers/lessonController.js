@@ -1,27 +1,35 @@
 const Lesson = require('../models/Lesson');
 const Section = require('../models/Section');
 const Course = require('../models/Course');
+const { canManageCourse } = require('../utils/courseAccess');
+
+function stripVideoUrl(lessonDoc) {
+  const obj = lessonDoc.toObject ? lessonDoc.toObject() : { ...lessonDoc };
+  delete obj.videoUrl;
+  return obj;
+}
 
 exports.createLesson = async (req, res) => {
   try {
     const { sectionId, title, description, videoUrl, duration, order, isPublished, thumbnail } = req.body;
 
-    // Validate input
     if (!sectionId || !title || !videoUrl) {
       return res.status(400).json({ error: 'Please provide sectionId, title, and videoUrl' });
     }
 
-    // Verify section exists and user is instructor
     const section = await Section.findById(sectionId).populate('course');
     if (!section) {
       return res.status(404).json({ error: 'Section not found' });
     }
 
-    if (section.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can create lessons' });
+    if (!canManageCourse(section.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can create lessons' });
     }
 
-    // Create lesson
+    // When omitted, default to published so new lessons appear on the public curriculum.
+    // Instructors may set isPublished: false for drafts.
+    const isPublishedResolved = typeof isPublished === 'boolean' ? isPublished : true;
+
     const lesson = new Lesson({
       section: sectionId,
       title,
@@ -29,7 +37,7 @@ exports.createLesson = async (req, res) => {
       videoUrl,
       duration: duration || 0,
       order: order || 0,
-      isPublished: isPublished || false,
+      isPublished: isPublishedResolved,
       thumbnail,
     });
 
@@ -48,8 +56,24 @@ exports.getLessonsBySection = async (req, res) => {
   try {
     const { sectionId } = req.params;
 
-    const lessons = await Lesson.find({ section: sectionId }).sort({ order: 1 });
+    const section = await Section.findById(sectionId).populate('course');
+    if (!section) {
+      return res.status(404).json({ error: 'Section not found' });
+    }
 
+    const course = section.course;
+    const user = req.user;
+
+    if (!canManageCourse(course, user)) {
+      if (!course.isPublished) {
+        return res.status(404).json({ error: 'Section not found' });
+      }
+      const lessons = await Lesson.find({ section: sectionId, isPublished: true }).sort({ order: 1 });
+      const safe = lessons.map((l) => stripVideoUrl(l));
+      return res.status(200).json({ lessons: safe });
+    }
+
+    const lessons = await Lesson.find({ section: sectionId }).sort({ order: 1 });
     res.status(200).json({ lessons });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -67,6 +91,16 @@ exports.getLessonById = async (req, res) => {
 
     if (!lesson) {
       return res.status(404).json({ error: 'Lesson not found' });
+    }
+
+    const course = lesson.section.course;
+    const user = req.user;
+
+    if (!canManageCourse(course, user)) {
+      if (!course.isPublished || !lesson.isPublished) {
+        return res.status(404).json({ error: 'Lesson not found' });
+      }
+      return res.status(200).json({ lesson: stripVideoUrl(lesson) });
     }
 
     res.status(200).json({ lesson });
@@ -89,12 +123,10 @@ exports.updateLesson = async (req, res) => {
       return res.status(404).json({ error: 'Lesson not found' });
     }
 
-    // Verify authorization
-    if (lesson.section.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can update lessons' });
+    if (!canManageCourse(lesson.section.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can update lessons' });
     }
 
-    // Update lesson
     if (title) lesson.title = title;
     if (description !== undefined) lesson.description = description;
     if (videoUrl) lesson.videoUrl = videoUrl;
@@ -127,9 +159,8 @@ exports.deleteLesson = async (req, res) => {
       return res.status(404).json({ error: 'Lesson not found' });
     }
 
-    // Verify authorization
-    if (lesson.section.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can delete lessons' });
+    if (!canManageCourse(lesson.section.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can delete lessons' });
     }
 
     await Lesson.findByIdAndDelete(lessonId);

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <text x="700" y="36" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold">Maquette Accueil - Catalogue Cours</text>
+
+  <rect x="40" y="60" width="1320" height="80" fill="#f7f7f7" stroke="#111" stroke-width="2"/>
+  <text x="80" y="108" font-family="Arial" font-size="22">Logo</text>
+  <rect x="220" y="78" width="520" height="44" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="245" y="106" font-family="Arial" font-size="16">Recherche...</text>
+  <text x="930" y="108" font-family="Arial" font-size="18">Categories</text>
+  <text x="1060" y="108" font-family="Arial" font-size="18">Aide</text>
+  <rect x="1160" y="78" width="170" height="44" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1245" y="106" text-anchor="middle" font-family="Arial" font-size="16">Connexion</text>
+
+  <rect x="40" y="160" width="1320" height="70" fill="#fbfbfb" stroke="#111" stroke-width="2"/>
+  <text x="60" y="202" font-family="Arial" font-size="17">Filtres: Categorie | Niveau | Prix | Note | Trier par</text>
+
+  <g font-family="Arial">
+    <rect x="60" y="260" width="300" height="250" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="80" y="280" width="260" height="110" fill="#f2f2f2" stroke="#111"/>
+    <text x="90" y="410" font-size="16">Titre Cours 1</text><text x="90" y="435" font-size="14">Instructeur</text><text x="90" y="460" font-size="14">5/5 49 EUR</text>
+
+    <rect x="380" y="260" width="300" height="250" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="400" y="280" width="260" height="110" fill="#f2f2f2" stroke="#111"/>
+    <text x="410" y="410" font-size="16">Titre Cours 2</text><text x="410" y="435" font-size="14">Instructeur</text><text x="410" y="460" font-size="14">4/5 39 EUR</text>
+
+    <rect x="700" y="260" width="300" height="250" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="720" y="280" width="260" height="110" fill="#f2f2f2" stroke="#111"/>
+    <text x="730" y="410" font-size="16">Titre Cours 3</text><text x="730" y="435" font-size="14">Instructeur</text><text x="730" y="460" font-size="14">5/5 59 EUR</text>
+
+    <rect x="1020" y="260" width="300" height="250" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="1040" y="280" width="260" height="110" fill="#f2f2f2" stroke="#111"/>
+    <text x="1050" y="410" font-size="16">Titre Cours 4</text><text x="1050" y="435" font-size="14">Instructeur</text><text x="1050" y="460" font-size="14">3/5 29 EUR</text>
+
+    <rect x="60" y="530" width="300" height="250" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="80" y="550" width="260" height="110" fill="#f2f2f2" stroke="#111"/>
+    <text x="90" y="680" font-size="16">Titre Cours 5</text><text x="90" y="705" font-size="14">Instructeur</text><text x="90" y="730" font-size="14">4/5 45 EUR</text>
+
+    <rect x="380" y="530" width="300" height="250" fill="#fff" stroke="#111" stroke-width="2"/>
+    <rect x="400" y="550" width="260" height="110" fill="#f2f2f2" stroke="#111"/>
+    <text x="410" y="680" font-size="16">Titre Cours 6</text><text x="410" y="705" font-size="14">Instructeur</text><text x="410" y="730" font-size="14">5/5 52 EUR</text>
+  </g>
+
+  <rect x="760" y="560" width="560" height="220" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="780" y="600" font-family="Arial" font-size="17">Zone liste/preview additionnelle</text>
+  <text x="780" y="630" font-family="Arial" font-size="14">- Cartes complementaires</text>
+  <text x="780" y="655" font-family="Arial" font-size="14">- Recommandations</text>
+
+  <rect x="540" y="805" width="320" height="42" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="700" y="832" text-anchor="middle" font-family="Arial" font-size="16">Pagination: 1 2 3 4</text>
+</svg>

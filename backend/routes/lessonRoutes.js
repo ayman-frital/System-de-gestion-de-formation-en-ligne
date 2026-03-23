@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, optionalAuthenticateToken } = require('../middleware/auth');
 const { authorizeRole } = require('../middleware/roleMiddleware');
 const {
   createLesson,
@@ -10,11 +10,9 @@ const {
   deleteLesson,
 } = require('../controllers/lessonController');
 
-// Get all lessons for a section (public)
-router.get('/section/:sectionId', getLessonsBySection);
+router.get('/section/:sectionId', optionalAuthenticateToken, getLessonsBySection);
 
-// Get lesson by ID (public)
-router.get('/:lessonId', getLessonById);
+router.get('/:lessonId', optionalAuthenticateToken, getLessonById);
 
 // Create lesson (instructor/admin only)
 router.post('/', authenticateToken, authorizeRole('instructor', 'admin'), createLesson);

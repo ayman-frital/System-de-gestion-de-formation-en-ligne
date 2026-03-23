@@ -69,11 +69,11 @@ export default function Navbar({ isHomePage = false }) {
     <header
       className={`sticky top-0 z-50 transition-all duration-300 ${
         isTransparent
-          ? 'border-b border-transparent bg-slate-900 shadow-none'
-          : 'border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur-md'
+          ? 'border-b border-white/10 bg-slate-950/85 shadow-none backdrop-blur-md'
+          : 'border-b border-slate-200/90 bg-white/90 shadow-nav backdrop-blur-md'
       }`}
     >
-      <div className="container mx-auto flex items-center justify-between gap-4 px-4 py-4">
+      <div className="container mx-auto flex items-center justify-between gap-4 px-4 py-3.5 sm:py-4">
         <Link to="/" className="flex items-center gap-2.5 shrink-0 transition-opacity duration-200 hover:opacity-90">
           <span
             className={`flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold uppercase tracking-wide shadow-sm ${
@@ -101,10 +101,10 @@ export default function Navbar({ isHomePage = false }) {
               placeholder="Search courses..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className={`w-full rounded-lg py-2 pl-9 pr-4 text-sm placeholder-slate-500 focus:outline-none focus:ring-1 transition-colors ${
+              className={`w-full rounded-xl py-2.5 pl-9 pr-4 text-sm shadow-soft placeholder-slate-500 transition-all focus:outline-none focus:ring-2 ${
                 isTransparent
-                  ? 'border border-white/20 bg-white/10 text-white placeholder-white/60 focus:bg-white/15 focus:border-white/30 focus:ring-white/30'
-                  : 'border border-slate-300 bg-slate-50/80 text-slate-900 placeholder-slate-500 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500'
+                  ? 'border border-white/20 bg-white/10 text-white placeholder-white/60 focus:bg-white/12 focus:border-white/35 focus:ring-white/25'
+                  : 'border border-slate-200/90 bg-white text-slate-900 placeholder-slate-400 focus:border-indigo-400 focus:ring-indigo-500/20'
               }`}
               aria-label="Search courses"
             />
@@ -124,6 +124,12 @@ export default function Navbar({ isHomePage = false }) {
               className={navLinkClass}
             >
               Dashboard
+            </NavLink>
+          )}
+
+          {user && user.role === 'student' && (
+            <NavLink to="/messages" className={navLinkClass}>
+              Messages
             </NavLink>
           )}
 
@@ -170,25 +176,33 @@ export default function Navbar({ isHomePage = false }) {
               </button>
               {dropdownOpen && (
                 <div
-                  className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                  className="absolute right-0 top-full mt-2 w-52 overflow-hidden rounded-2xl border border-slate-200/90 bg-white py-1 shadow-card-hover"
                   role="menu"
                 >
-                  <div className="border-b border-slate-100 px-4 py-2">
-                    <p className="truncate text-xs font-medium text-slate-900">{user.name ?? user.email}</p>
-                    <p className="text-xs text-slate-500">{user.role}</p>
+                  <div className="border-b border-slate-100/90 bg-slate-50/80 px-4 py-2.5">
+                    <p className="truncate text-xs font-semibold text-slate-900">{user.name ?? user.email}</p>
+                    <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-slate-500">{user.role}</p>
                   </div>
                   <Link
                     to={user.role === 'admin' ? '/dashboard/admin' : user.role === 'instructor' ? '/dashboard/instructor' : '/dashboard/student'}
                     onClick={() => setDropdownOpen(false)}
-                    className="block px-4 py-2 text-sm text-slate-700 transition-colors duration-150 hover:bg-slate-50"
+                    className="block px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50"
                     role="menuitem"
                   >
                     Dashboard
                   </Link>
+                  <Link
+                    to="/profile"
+                    onClick={() => setDropdownOpen(false)}
+                    className="block px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50"
+                    role="menuitem"
+                  >
+                    Profile
+                  </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full px-4 py-2 text-left text-sm text-slate-700 transition-colors duration-150 hover:bg-slate-50"
+                    className="w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50"
                     role="menuitem"
                   >
                     Logout

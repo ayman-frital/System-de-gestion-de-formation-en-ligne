@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-const DEFAULT_BACKGROUND_IMAGE = "url('/hero-bg.png')";
+const DEFAULT_BACKGROUND_IMAGE = "url('/hero-dev-team.png')";
 
 /** @type {Record<string, { main: string; radial: string }>} */
 const OVERLAY_LAYERS = {
@@ -44,7 +44,7 @@ const OVERLAY_LAYERS = {
  * @param {React.ReactNode} [props.searchSlot] — custom search UI; if omitted and showSearch, uses built-in navigate-to-/courses search
  * @param {string} [props.searchPlaceholder]
  * @param {'large'|'default'|'compact'} [props.variant]
- * @param {'brand'|'indigo'|'slate'} [props.overlayVariant]
+ * @param {'brand'|'indigo'|'slate'} [props.overlayVariant] — brand: marketing warmth; indigo: catalog/courses; slate: dashboards & tools
  * @param {'center'|'left'} [props.align]
  * @param {string} [props.backgroundImage] — CSS url(...) or path; pass `url('...')`
  * @param {string} [props.backgroundPosition]
@@ -186,7 +186,7 @@ export default function PageHero({
           />
           <button
             type="submit"
-            className="min-h-[3.25rem] shrink-0 bg-indigo-600 px-8 py-4 font-semibold text-white transition-colors duration-200 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-900 sm:rounded-r-2xl sm:rounded-l-none rounded-b-xl flex items-center justify-center gap-2"
+            className="btn-primary min-h-[3.25rem] shrink-0 rounded-b-xl px-8 py-4 sm:rounded-r-2xl sm:rounded-l-none sm:rounded-b-none"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
               <path

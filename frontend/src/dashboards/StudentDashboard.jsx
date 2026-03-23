@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
+import CourseThumbnail from '../components/CourseThumbnail.jsx';
 import PageHero from '../components/PageHero.jsx';
+import { DashboardLoadError } from '../components/RequestErrorAlert.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { getPermissionOrApiMessage, normalizeLoadError } from '../utils/apiErrors.js';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -41,7 +44,7 @@ export default function StudentDashboard() {
       const res = await api.get('/api/enrollments/my-courses');
       setEnrollments(Array.isArray(res.data?.enrollments) ? res.data.enrollments : []);
     } catch (err) {
-      setErrorEnrollments(err.response?.data?.error || err.message || 'Failed to load courses');
+      setErrorEnrollments(normalizeLoadError(err, 'Failed to load courses'));
       setEnrollments([]);
     } finally {
       setLoadingEnrollments(false);
@@ -55,7 +58,7 @@ export default function StudentDashboard() {
       const res = await api.get('/api/certificates/my-certificates');
       setCertificates(Array.isArray(res.data?.certificates) ? res.data.certificates : []);
     } catch (err) {
-      setErrorCertificates(err.response?.data?.error || err.message || 'Failed to load certificates');
+      setErrorCertificates(normalizeLoadError(err, 'Failed to load certificates'));
       setCertificates([]);
     } finally {
       setLoadingCertificates(false);
@@ -77,7 +80,7 @@ export default function StudentDashboard() {
     } catch (err) {
       console.error('Download failed:', err);
       setDownloadErrorId(courseId);
-      toast.error('Download failed. Try again.');
+      toast.error(getPermissionOrApiMessage(err, 'Download failed. Try again.'));
     } finally {
       setDownloadingId(null);
     }
@@ -91,24 +94,22 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-8">
       <PageHero
-        variant="compact"
-        align="left"
-        overlayVariant="slate"
+        variant="large"
+        overlayVariant="indigo"
+        className="rounded-none shadow-none"
         title="My learning"
         subtitle="Continue your courses and access certificates."
       />
 
       {resumeEnrollment && !loadingEnrollments && (
         <section>
-          <h3 className="text-sm font-medium uppercase tracking-wide text-slate-500 mb-3">Resume where you left off</h3>
-          <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white p-5 shadow-sm">
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+            Resume where you left off
+          </h3>
+          <div className="surface-elevated border-2 border-indigo-100 bg-gradient-to-br from-indigo-50/90 to-white p-5 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="aspect-video w-full sm:w-48 rounded-xl overflow-hidden bg-slate-200 shrink-0">
-                {resumeEnrollment.course?.thumbnail ? (
-                  <img src={resumeEnrollment.course.thumbnail} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center text-slate-400 text-sm">No image</div>
-                )}
+                <CourseThumbnail course={resumeEnrollment.course} imgClassName="h-full w-full object-cover" />
               </div>
               <div className="min-w-0 flex-1">
                 <h4 className="font-semibold text-slate-900">{resumeEnrollment.course?.title || 'Course'}</h4>
@@ -119,17 +120,14 @@ export default function StudentDashboard() {
                   )}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Link
-                    to={`/learning/${resumeEnrollment.course?._id}`}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
-                  >
+                  <Link to={`/learning/${resumeEnrollment.course?._id}`} className="btn-primary btn-sm gap-2">
                     <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" /></svg>
                     Continue learning
                   </Link>
                   {resumeEnrollment.completed && (
                     <Link
                       to={`/learning/${resumeEnrollment.course?._id}/certificate`}
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                      className="btn-secondary btn-sm gap-2 font-medium"
                     >
                       View certificate
                     </Link>
@@ -143,27 +141,27 @@ export default function StudentDashboard() {
 
       {/* Enrolled courses */}
       <section>
-        <h3 className="text-base font-semibold text-slate-800 mb-4">{resumeEnrollment ? 'All my courses' : 'My courses'}</h3>
+        <h3 className="mb-4 text-lg font-semibold tracking-tight text-slate-900">
+          {resumeEnrollment ? 'All my courses' : 'My courses'}
+        </h3>
         {loadingEnrollments ? (
-          <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80">
-            <p className="text-sm text-slate-500">Loading courses…</p>
+          <div className="state-loading min-h-[128px]">
+            <p>Loading courses…</p>
           </div>
         ) : errorEnrollments ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-            <p className="text-sm font-medium">Could not load courses</p>
-            <p className="text-xs mt-1">{errorEnrollments}</p>
-          </div>
+          <DashboardLoadError
+            error={errorEnrollments}
+            failedTitle="Could not load courses"
+            onRetry={fetchEnrollments}
+          />
         ) : enrollments.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400 mb-4">
+          <div className="empty-state">
+            <div className="empty-state-icon mb-4 rounded-full">
               <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
             </div>
-            <p className="text-slate-800 font-semibold">No courses yet</p>
+            <p className="font-semibold text-slate-900">No courses yet</p>
             <p className="mt-1 text-sm text-slate-500">Browse the catalog and enroll to start learning.</p>
-            <Link
-              to="/courses"
-              className="mt-5 inline-block rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
-            >
+            <Link to="/courses" className="btn-primary mt-6 inline-flex">
               Browse courses
             </Link>
           </div>
@@ -175,22 +173,9 @@ export default function StudentDashboard() {
               const progress = enrollment.progress != null ? Math.round(Number(enrollment.progress)) : 0;
               const completed = Boolean(enrollment.completed);
               return (
-                <div
-                  key={enrollment._id}
-                  className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-md"
-                >
+                <div key={enrollment._id} className="surface-interactive overflow-hidden">
                   <div className="aspect-video bg-slate-200 relative">
-                    {course.thumbnail ? (
-                      <img
-                        src={course.thumbnail}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center text-slate-400 text-sm">
-                        No image
-                      </div>
-                    )}
+                    <CourseThumbnail course={course} imgClassName="h-full w-full object-cover" />
                     {completed && (
                       <span className="absolute top-2 right-2 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white">
                         Completed
@@ -213,10 +198,7 @@ export default function StudentDashboard() {
                         </div>
                       </div>
                     </div>
-                    <Link
-                      to={`/learning/${courseId}`}
-                      className="mt-4 block w-full rounded-lg bg-slate-800 py-2 text-center text-sm font-medium text-white transition-colors duration-200 hover:bg-slate-700"
-                    >
+                    <Link to={`/learning/${courseId}`} className="btn-dark mt-4 block w-full py-2.5 text-center text-sm">
                       Continue learning
                     </Link>
                   </div>
@@ -229,23 +211,24 @@ export default function StudentDashboard() {
 
       {/* Certificates */}
       <section>
-        <h3 className="text-base font-semibold text-slate-800 mb-4">My certificates</h3>
+        <h3 className="mb-4 text-lg font-semibold tracking-tight text-slate-900">My certificates</h3>
         {loadingCertificates ? (
-          <div className="flex min-h-[100px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80">
-            <p className="text-sm text-slate-500">Loading certificates…</p>
+          <div className="state-loading min-h-[100px]">
+            <p>Loading certificates…</p>
           </div>
         ) : errorCertificates ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-            <p className="text-sm font-medium">Could not load certificates</p>
-            <p className="text-xs mt-1">{errorCertificates}</p>
-          </div>
+          <DashboardLoadError
+            error={errorCertificates}
+            failedTitle="Could not load certificates"
+            onRetry={fetchCertificates}
+          />
         ) : certificates.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600 mb-3">
+          <div className="surface-muted px-8 py-10 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700 ring-1 ring-amber-200/80">
               <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
             </div>
-            <p className="text-slate-800 font-medium">No certificates yet</p>
-            <p className="text-sm text-slate-500 mt-1">Finish a course to get your certificate.</p>
+            <p className="font-semibold text-slate-900">No certificates yet</p>
+            <p className="mt-1 text-sm text-slate-500">Finish a course to get your certificate.</p>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -256,10 +239,7 @@ export default function StudentDashboard() {
               const issuedAt = cert.issuedAt;
               const isDownloading = downloadingId === courseId;
               return (
-                <div
-                  key={cert._id}
-                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col transition-shadow duration-200 hover:shadow-md"
-                >
+                <div key={cert._id} className="surface-interactive flex flex-col p-4">
                   <div className="flex items-center gap-3 mb-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
                       <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
@@ -279,7 +259,7 @@ export default function StudentDashboard() {
                       type="button"
                       onClick={() => handleDownloadCertificate(courseId, title)}
                       disabled={isDownloading}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors duration-200 hover:bg-slate-50 disabled:opacity-50 disabled:pointer-events-none"
+                      className="btn-secondary btn-sm disabled:opacity-50"
                     >
                       {isDownloading ? 'Downloading…' : 'Download PDF'}
                     </button>
@@ -287,7 +267,7 @@ export default function StudentDashboard() {
                       <button
                         type="button"
                         onClick={() => handleDownloadCertificate(courseId, title)}
-                        className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+                        className="btn-ghost btn-sm bg-slate-100 hover:bg-slate-200"
                       >
                         Retry
                       </button>

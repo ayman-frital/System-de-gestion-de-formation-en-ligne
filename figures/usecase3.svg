@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="700" y="40" text-anchor="middle" font-family="Arial" font-size="28" font-weight="bold">Use Case Diagram - SGF</text>
+
+  <!-- System boundary -->
+  <rect x="320" y="80" width="1020" height="780" fill="none" stroke="#111" stroke-width="2"/>
+  <text x="830" y="110" text-anchor="middle" font-family="Arial" font-size="20">SGF Platform</text>
+
+  <!-- Actors -->
+  <!-- Etudiant -->
+  <circle cx="90" cy="170" r="20" fill="none" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="190" x2="90" y2="250" stroke="#111" stroke-width="2"/>
+  <line x1="60" y1="215" x2="120" y2="215" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="250" x2="60" y2="300" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="250" x2="120" y2="300" stroke="#111" stroke-width="2"/>
+  <text x="90" y="330" text-anchor="middle" font-family="Arial" font-size="18">Etudiant</text>
+
+  <!-- Instructeur -->
+  <circle cx="90" cy="430" r="20" fill="none" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="450" x2="90" y2="510" stroke="#111" stroke-width="2"/>
+  <line x1="60" y1="475" x2="120" y2="475" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="510" x2="60" y2="560" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="510" x2="120" y2="560" stroke="#111" stroke-width="2"/>
+  <text x="90" y="590" text-anchor="middle" font-family="Arial" font-size="18">Instructeur</text>
+
+  <!-- Admin -->
+  <circle cx="90" cy="680" r="20" fill="none" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="700" x2="90" y2="760" stroke="#111" stroke-width="2"/>
+  <line x1="60" y1="725" x2="120" y2="725" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="760" x2="60" y2="810" stroke="#111" stroke-width="2"/>
+  <line x1="90" y1="760" x2="120" y2="810" stroke="#111" stroke-width="2"/>
+  <text x="90" y="840" text-anchor="middle" font-family="Arial" font-size="18">Admin</text>
+
+  <!-- Student use cases -->
+  <ellipse cx="500" cy="170" rx="150" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="500" y="177" text-anchor="middle" font-family="Arial" font-size="16">S'inscrire / Se connecter</text>
+  <ellipse cx="500" cy="250" rx="130" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="500" y="257" text-anchor="middle" font-family="Arial" font-size="16">Parcourir les cours</text>
+  <ellipse cx="500" cy="330" rx="140" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="500" y="337" text-anchor="middle" font-family="Arial" font-size="16">S'inscrire a un cours</text>
+  <ellipse cx="500" cy="410" rx="120" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="500" y="417" text-anchor="middle" font-family="Arial" font-size="16">Suivre les lecons</text>
+  <ellipse cx="500" cy="490" rx="110" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="500" y="497" text-anchor="middle" font-family="Arial" font-size="16">Passer les quiz</text>
+  <ellipse cx="500" cy="570" rx="120" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="500" y="577" text-anchor="middle" font-family="Arial" font-size="16">Obtenir certificat</text>
+
+  <!-- Instructor use cases -->
+  <ellipse cx="860" cy="250" rx="90" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="860" y="257" text-anchor="middle" font-family="Arial" font-size="16">Creer cours</text>
+  <ellipse cx="860" cy="330" rx="160" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="860" y="337" text-anchor="middle" font-family="Arial" font-size="16">Gerer sections/lecons</text>
+  <ellipse cx="860" cy="410" rx="155" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="860" y="417" text-anchor="middle" font-family="Arial" font-size="16">Creer quiz/questions</text>
+  <ellipse cx="860" cy="490" rx="150" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="860" y="497" text-anchor="middle" font-family="Arial" font-size="16">Repondre discussions</text>
+
+  <!-- Admin use cases -->
+  <ellipse cx="1190" cy="330" rx="120" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1190" y="337" text-anchor="middle" font-family="Arial" font-size="16">Gerer utilisateurs</text>
+  <ellipse cx="1190" cy="410" rx="110" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1190" y="417" text-anchor="middle" font-family="Arial" font-size="16">Moderer contenu</text>
+  <ellipse cx="1190" cy="490" rx="115" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1190" y="497" text-anchor="middle" font-family="Arial" font-size="16">Gerer categories</text>
+  <ellipse cx="1190" cy="570" rx="105" ry="35" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="1190" y="577" text-anchor="middle" font-family="Arial" font-size="16">Voir statistiques</text>
+
+  <!-- Connections -->
+  <line x1="120" y1="190" x2="350" y2="170" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="205" x2="370" y2="250" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="225" x2="360" y2="330" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="245" x2="380" y2="410" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="265" x2="390" y2="490" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="285" x2="380" y2="570" stroke="#111" stroke-width="2"/>
+
+  <line x1="120" y1="450" x2="770" y2="250" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="470" x2="700" y2="330" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="490" x2="705" y2="410" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="510" x2="710" y2="490" stroke="#111" stroke-width="2"/>
+
+  <line x1="120" y1="700" x2="1070" y2="330" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="720" x2="1080" y2="410" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="740" x2="1075" y2="490" stroke="#111" stroke-width="2"/>
+  <line x1="120" y1="760" x2="1085" y2="570" stroke="#111" stroke-width="2"/>
+</svg>

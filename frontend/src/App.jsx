@@ -10,6 +10,7 @@ import SubcategoryPage from './pages/SubcategoryPage.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import LearningCourse from './pages/LearningCourse.jsx';
+import CourseDiscussion from './pages/CourseDiscussion.jsx';
 import QuizPage from './pages/QuizPage.jsx';
 import CertificatePage from './pages/CertificatePage.jsx';
 import StudentDashboard from './dashboards/StudentDashboard.jsx';
@@ -17,6 +18,10 @@ import InstructorDashboard from './dashboards/InstructorDashboard.jsx';
 import AdminDashboard from './dashboards/AdminDashboard.jsx';
 import AdminCategories from './dashboards/AdminCategories.jsx';
 import NotFound from './pages/NotFound.jsx';
+import ProfileView from './pages/ProfileView.jsx';
+import ProfileEdit from './pages/ProfileEdit.jsx';
+import Messages from './pages/Messages.jsx';
+import VerifyCertificatePage from './pages/VerifyCertificatePage.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 
 function RoleProtectedRoute({ children, roles }) {
@@ -65,9 +70,62 @@ export default function App() {
         <Route path="/courses/:id" element={<CourseDetails />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/verify/certificate/:certificateId" element={<VerifyCertificatePage />} />
+        <Route
+          path="/profile"
+          element={
+            <RoleProtectedRoute>
+              <ProfileView />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile/edit"
+          element={
+            <RoleProtectedRoute>
+              <ProfileEdit />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
+          path="/messages"
+          element={
+            <RoleProtectedRoute roles={['student']}>
+              <Messages />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
+          path="/messages/:peerId"
+          element={
+            <RoleProtectedRoute roles={['student']}>
+              <Messages />
+            </RoleProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Route>
 
+      <Route
+        path="/learning/:courseId/discussion/:threadId"
+        element={
+          <RoleProtectedRoute>
+            <MainLayout>
+              <CourseDiscussion />
+            </MainLayout>
+          </RoleProtectedRoute>
+        }
+      />
+      <Route
+        path="/learning/:courseId/discussion"
+        element={
+          <RoleProtectedRoute>
+            <MainLayout>
+              <CourseDiscussion />
+            </MainLayout>
+          </RoleProtectedRoute>
+        }
+      />
       <Route
         path="/learning/:courseId"
         element={

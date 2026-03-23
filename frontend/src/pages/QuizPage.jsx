@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api.js';
+import { DashboardLoadError } from '../components/RequestErrorAlert.jsx';
+import { normalizeLoadError } from '../utils/apiErrors.js';
 
 export default function QuizPage() {
   const { courseId } = useParams();
@@ -8,7 +10,8 @@ export default function QuizPage() {
   const [quiz, setQuiz] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [submitErr, setSubmitErr] = useState(null);
   const [answers, setAnswers] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
@@ -20,7 +23,8 @@ export default function QuizPage() {
   const fetchQuiz = useCallback(async () => {
     if (!courseId) return;
     setLoading(true);
-    setError(null);
+    setLoadError(null);
+    setSubmitErr(null);
     setResult(null);
     try {
       autoSubmitDoneRef.current = false;
@@ -35,8 +39,7 @@ export default function QuizPage() {
         setTimeRemainingSeconds(null);
       }
     } catch (err) {
-      const msg = err.response?.data?.error || err.message || 'Failed to load quiz';
-      setError(msg);
+      setLoadError(normalizeLoadError(err, 'Failed to load quiz'));
       setQuiz(null);
       setQuestions([]);
       setTimeRemainingSeconds(null);
@@ -73,7 +76,7 @@ export default function QuizPage() {
       selectedIndex: answers[q._id] ?? -1,
     }));
     setSubmitting(true);
-    setError(null);
+    setSubmitErr(null);
     try {
       const res = await api.post(`/api/learning/courses/${courseId}/quiz/submit`, {
         answers: answerList,
@@ -85,7 +88,7 @@ export default function QuizPage() {
         timerRef.current = null;
       }
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to submit quiz');
+      setSubmitErr(normalizeLoadError(err, 'Failed to submit quiz'));
     } finally {
       setSubmitting(false);
     }
@@ -122,12 +125,12 @@ export default function QuizPage() {
           <div className="h-7 w-3/4 bg-slate-200 rounded" />
           <div className="h-4 w-full bg-slate-100 rounded" />
           <div className="h-4 w-1/2 bg-slate-100 rounded" />
-          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+          <div className="surface-card space-y-3 p-4">
             <div className="h-5 w-full bg-slate-100 rounded" />
             <div className="h-10 w-full bg-slate-50 rounded" />
             <div className="h-10 w-full bg-slate-50 rounded" />
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+          <div className="surface-card space-y-3 p-4">
             <div className="h-5 w-full bg-slate-100 rounded" />
             <div className="h-10 w-full bg-slate-50 rounded" />
             <div className="h-10 w-full bg-slate-50 rounded" />
@@ -137,27 +140,13 @@ export default function QuizPage() {
     );
   }
 
-  if (error && !quiz) {
+  if (loadError && !quiz) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-        <p className="font-medium">Could not load quiz</p>
-        <p className="text-sm">{error}</p>
-        <div className="mt-3 flex gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(`/courses/${courseId}`)}
-            className="rounded-lg bg-slate-200 px-3 py-1.5 text-sm transition-colors duration-200 hover:bg-slate-300"
-          >
-            Back to course
-          </button>
-          <button
-            type="button"
-            onClick={fetchQuiz}
-            className="rounded-lg bg-red-100 px-3 py-1.5 text-sm text-red-800 transition-colors duration-200 hover:bg-red-200"
-          >
-            Retry
-          </button>
-        </div>
+      <div className="mx-auto max-w-2xl space-y-4">
+        <DashboardLoadError error={loadError} onRetry={fetchQuiz} failedTitle="Could not load quiz" />
+        <button type="button" onClick={() => navigate(`/courses/${courseId}`)} className="btn-secondary btn-sm">
+          Back to course
+        </button>
       </div>
     );
   }
@@ -192,8 +181,8 @@ export default function QuizPage() {
         </div>
 
         {questionResults.length > 0 && (
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 className="text-base font-semibold text-slate-900 mb-4">Review your answers</h3>
+          <div className="surface-elevated p-5">
+            <h3 className="mb-4 text-base font-semibold text-slate-900">Review your answers</h3>
             <ul className="space-y-4">
               {questionResults.map((q, idx) => (
                 <li key={q.questionId || idx} className={`rounded-lg border p-4 ${q.correct ? 'border-emerald-200 bg-emerald-50/50' : 'border-red-200 bg-red-50/50'}`}>
@@ -221,16 +210,16 @@ export default function QuizPage() {
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => { setResult(null); setAnswers({}); fetchQuiz(); }}
-            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
+            onClick={() => {
+              setResult(null);
+              setAnswers({});
+              fetchQuiz();
+            }}
+            className="btn-primary"
           >
             Take quiz again
           </button>
-          <button
-            type="button"
-            onClick={() => navigate(`/learning/${courseId}`)}
-            className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-          >
+          <button type="button" onClick={() => navigate(`/learning/${courseId}`)} className="btn-secondary">
             Back to course
           </button>
           {passed && (
@@ -250,14 +239,10 @@ export default function QuizPage() {
 
   if (!quiz || !questions.length) {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-800">
-        <p className="font-medium">No quiz available</p>
-        <p className="text-sm">This course has no published quiz or no questions yet.</p>
-        <button
-          type="button"
-          onClick={() => navigate(`/courses/${courseId}`)}
-          className="mt-3 rounded-lg bg-slate-200 px-3 py-1.5 text-sm transition-colors duration-200 hover:bg-slate-300"
-        >
+      <div className="alert-warning">
+        <p className="font-semibold">No quiz available</p>
+        <p className="mt-1 text-sm text-amber-900/85">This course has no published quiz or no questions yet.</p>
+        <button type="button" onClick={() => navigate(`/courses/${courseId}`)} className="btn-secondary btn-sm mt-4">
           Back to course
         </button>
       </div>
@@ -294,7 +279,7 @@ export default function QuizPage() {
       <form onSubmit={onFormSubmit} className="space-y-6">
         <ul className="space-y-6">
           {questions.map((q, idx) => (
-            <li key={q._id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow duration-200 hover:shadow-md">
+            <li key={q._id} className="surface-interactive p-4">
               <p className="font-medium text-slate-900">
                 {idx + 1}. {q.text}
               </p>
@@ -322,8 +307,8 @@ export default function QuizPage() {
           <p className="text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">Please answer all questions.</p>
         )}
 
-        {error && (
-          <p className="text-sm text-red-600">{error}</p>
+        {submitErr && (
+          <p className={`text-sm ${submitErr.permission ? 'text-amber-800' : 'text-red-600'}`}>{submitErr.message}</p>
         )}
 
         <div className="flex gap-3">

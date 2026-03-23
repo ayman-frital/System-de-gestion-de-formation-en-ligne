@@ -1,40 +1,31 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
+import CourseThumbnail from '../components/CourseThumbnail.jsx';
 import PageHero from '../components/PageHero.jsx';
+import { DashboardLoadError } from '../components/RequestErrorAlert.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { getPermissionOrApiMessage, normalizeLoadError } from '../utils/apiErrors.js';
+
+function roleBadgeClass(role) {
+  if (role === 'admin') return 'badge-role-admin';
+  if (role === 'instructor') return 'badge-role-instructor';
+  return 'badge-role-student';
+}
 
 // -------- Shared blocks (consistent with InstructorDashboard) --------
 function LoadingBlock({ message = 'Loading…' }) {
   return (
-    <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80">
-      <p className="text-sm text-slate-500">{message}</p>
-    </div>
-  );
-}
-
-function ErrorBlock({ message, onRetry }) {
-  return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-      <p className="text-sm font-medium">Something went wrong</p>
-      <p className="mt-1 text-xs">{message}</p>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-3 rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-800 transition-colors duration-200 hover:bg-red-200"
-        >
-          Try again
-        </button>
-      )}
+    <div className="state-loading min-h-[120px]">
+      <p>{message}</p>
     </div>
   );
 }
 
 function EmptyBlock({ title, subtitle }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-8 text-center">
-      <p className="font-medium text-slate-600">{title}</p>
+    <div className="surface-muted px-8 py-10 text-center">
+      <p className="font-semibold text-slate-800">{title}</p>
       {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
     </div>
   );
@@ -43,7 +34,7 @@ function EmptyBlock({ title, subtitle }) {
 // -------- Summary cards --------
 function StatCard({ label, value, icon }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md">
+    <div className="stat-tile">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
@@ -75,18 +66,18 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-lg font-semibold text-slate-900">Users</h3>
+        <h3 className="section-heading">Users</h3>
         <input
           type="search"
           placeholder="Search by name or email…"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          className="input-field max-w-xs py-2 text-sm"
         />
       </div>
 
       {loading && <LoadingBlock message="Loading users…" />}
-      {error && <ErrorBlock message={error} onRetry={onRetry} />}
+      {error && <DashboardLoadError error={error} onRetry={onRetry} />}
 
       {!loading && !error && users?.length === 0 && (
         <EmptyBlock title="No users" subtitle="No users have been created yet." />
@@ -97,10 +88,10 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
       )}
 
       {!loading && !error && filtered.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md">
+        <div className="surface-card overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50">
+              <thead className="bg-slate-50/95">
                 <tr>
                   <th className="px-4 py-3 font-medium text-slate-700">Name</th>
                   <th className="px-4 py-3 font-medium text-slate-700">Email</th>
@@ -114,15 +105,7 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
                     <td className="px-4 py-3 text-slate-900">{user.name ?? '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{user.email ?? '—'}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          user.role === 'admin'
-                            ? 'bg-violet-100 text-violet-800'
-                            : user.role === 'instructor'
-                              ? 'bg-indigo-100 text-indigo-800'
-                              : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
+                      <span className={roleBadgeClass(user.role)}>
                         {user.role ?? '—'}
                       </span>
                     </td>
@@ -131,7 +114,7 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
                         value={user.role ?? ''}
                         onChange={(e) => handleRoleChange(user._id, e.target.value)}
                         disabled={updatingRoleId === user._id}
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
+                        className="select-field max-w-[9rem] py-1.5 text-xs font-medium disabled:opacity-50"
                       >
                         <option value="student">student</option>
                         <option value="instructor">instructor</option>
@@ -153,10 +136,10 @@ function UsersSection({ users, loading, error, onRetry, searchQuery, onSearchCha
 function CoursesSection({ courses, loading, error, onRetry, onTogglePublish, togglingPublishId }) {
   return (
     <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-slate-900">Courses</h3>
+      <h3 className="section-heading">Courses</h3>
 
       {loading && <LoadingBlock message="Loading courses…" />}
-      {error && <ErrorBlock message={error} onRetry={onRetry} />}
+      {error && <DashboardLoadError error={error} onRetry={onRetry} />}
 
       {!loading && !error && (!courses || courses.length === 0) && (
         <EmptyBlock title="No courses" subtitle="No courses yet." />
@@ -168,19 +151,12 @@ function CoursesSection({ courses, loading, error, onRetry, onTogglePublish, tog
             const isPublished = course.isPublished !== false;
             const isToggling = togglingPublishId === course._id;
             return (
-              <div
-                key={course._id}
-                className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-shadow duration-200 hover:shadow-md"
-              >
+              <div key={course._id} className="surface-interactive overflow-hidden">
                 <div className="aspect-video bg-slate-200 relative">
-                  {course.thumbnail ? (
-                    <img src={course.thumbnail} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-sm text-slate-400">
-                      No image
-                    </div>
-                  )}
-                  <span className={`absolute top-2 right-2 rounded-full px-2 py-0.5 text-xs font-medium text-white ${isPublished ? 'bg-emerald-500' : 'bg-amber-500'}`}>
+                  <CourseThumbnail course={course} imgClassName="h-full w-full object-cover" />
+                  <span
+                    className={`absolute right-2 top-2 ${isPublished ? 'badge-published' : 'badge-draft'}`}
+                  >
                     {isPublished ? 'Published' : 'Draft'}
                   </span>
                 </div>
@@ -197,7 +173,7 @@ function CoursesSection({ courses, loading, error, onRetry, onTogglePublish, tog
                     type="button"
                     onClick={() => onTogglePublish?.(course._id, !isPublished)}
                     disabled={isToggling}
-                    className="mt-3 w-full rounded-lg border border-slate-300 bg-white py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    className="btn-secondary btn-sm mt-3 w-full py-2 text-xs"
                   >
                     {isToggling ? 'Updating…' : isPublished ? 'Unpublish' : 'Publish'}
                   </button>
@@ -231,7 +207,7 @@ export default function AdminDashboard() {
       const res = await api.get('/api/users');
       setUsers(Array.isArray(res.data?.users) ? res.data.users : []);
     } catch (err) {
-      setUsersError(err.response?.data?.error || err.message || 'Failed to load users');
+      setUsersError(normalizeLoadError(err, 'Failed to load users'));
       setUsers([]);
     } finally {
       setUsersLoading(false);
@@ -245,7 +221,7 @@ export default function AdminDashboard() {
       const res = await api.get('/api/courses/admin');
       setCourses(Array.isArray(res.data?.courses) ? res.data.courses : []);
     } catch (err) {
-      setCoursesError(err.response?.data?.error || err.message || 'Failed to load courses');
+      setCoursesError(normalizeLoadError(err, 'Failed to load courses'));
       setCourses([]);
     } finally {
       setCoursesLoading(false);
@@ -259,7 +235,7 @@ export default function AdminDashboard() {
       toast.success('Role updated.');
       fetchUsers();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to update role.');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to update role.'));
     } finally {
       setUpdatingRoleId(null);
     }
@@ -272,7 +248,7 @@ export default function AdminDashboard() {
       toast.success(isPublished ? 'Course published.' : 'Course unpublished.');
       fetchCourses();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to update.');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to update.'));
     } finally {
       setTogglingPublishId(null);
     }
@@ -295,11 +271,11 @@ export default function AdminDashboard() {
   }, [users, courses]);
 
   return (
-    <div className="space-y-8">
+    <div className="page-section">
       <PageHero
-        variant="compact"
-        align="left"
-        overlayVariant="slate"
+        variant="large"
+        overlayVariant="indigo"
+        className="rounded-none shadow-none"
         title="Admin dashboard"
         subtitle="Platform overview, user management, courses visibility, and categories."
         actions={

@@ -12,3 +12,10 @@ build/
 .idea/
 *.swp
 *.swo
+
+# Uploaded course images (keep directory with .gitkeep)
+backend/uploads/courses/*
+!backend/uploads/courses/.gitkeep
+
+backend/uploads/avatars/*
+!backend/uploads/avatars/.gitkeep

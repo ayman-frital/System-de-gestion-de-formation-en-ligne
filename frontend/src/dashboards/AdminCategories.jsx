@@ -3,25 +3,13 @@ import { api } from '../services/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
 import PageHero from '../components/PageHero.jsx';
+import { DashboardLoadError } from '../components/RequestErrorAlert.jsx';
+import { getPermissionOrApiMessage, normalizeLoadError } from '../utils/apiErrors.js';
 
 function LoadingBlock({ message = 'Loading…' }) {
   return (
-    <div className="flex min-h-[80px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80">
-      <p className="text-sm text-slate-500">{message}</p>
-    </div>
-  );
-}
-
-function ErrorBlock({ message, onRetry }) {
-  return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-      <p className="text-sm font-medium">Something went wrong</p>
-      <p className="mt-1 text-xs">{message}</p>
-      {onRetry && (
-        <button type="button" onClick={onRetry} className="mt-3 rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-200">
-          Try again
-        </button>
-      )}
+    <div className="state-loading min-h-[88px]">
+      <p>{message}</p>
     </div>
   );
 }
@@ -43,7 +31,7 @@ export default function AdminCategories() {
       const res = await api.get('/api/categories');
       setCategories(res.data?.categories ?? []);
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to load categories');
+      setError(normalizeLoadError(err, 'Failed to load categories'));
       setCategories([]);
     } finally {
       setLoading(false);
@@ -70,7 +58,7 @@ export default function AdminCategories() {
       setShowCreateCategory(false);
       fetchCategories();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to create');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to create'));
     }
   };
 
@@ -92,7 +80,7 @@ export default function AdminCategories() {
       setEditingCategoryId(null);
       fetchCategories();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to update');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to update'));
     }
   };
 
@@ -104,7 +92,7 @@ export default function AdminCategories() {
       setDeleteConfirm({ open: false, id: null, name: '', type: null });
       fetchCategories();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to delete');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to delete'));
     }
   };
 
@@ -125,7 +113,7 @@ export default function AdminCategories() {
       setSubcategoryForm({ show: false, categoryId: '', editingId: null });
       fetchCategories();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to create');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to create'));
     }
   };
 
@@ -147,7 +135,7 @@ export default function AdminCategories() {
       setSubcategoryForm({ show: false, categoryId: '', editingId: null });
       fetchCategories();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to update');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to update'));
     }
   };
 
@@ -159,16 +147,16 @@ export default function AdminCategories() {
       setDeleteConfirm({ open: false, id: null, name: '', type: null });
       fetchCategories();
     } catch (err) {
-      toast.error(err.response?.data?.error || err.message || 'Failed to delete');
+      toast.error(getPermissionOrApiMessage(err, 'Failed to delete'));
     }
   };
 
   return (
     <div className="space-y-8">
       <PageHero
-        variant="compact"
-        align="left"
-        overlayVariant="slate"
+        variant="large"
+        overlayVariant="indigo"
+        className="rounded-none shadow-none"
         title="Categories & subcategories"
         subtitle="Manage domains and subcategories. Courses are linked to one category and one subcategory."
       />
@@ -180,41 +168,65 @@ export default function AdminCategories() {
         <>
           <section>
             <div className="flex items-center justify-between gap-4 mb-4">
-              <h3 className="text-lg font-semibold text-slate-900">Categories</h3>
+              <h3 className="section-heading">Categories</h3>
               <button
                 type="button"
-                onClick={() => { setShowCreateCategory(true); setEditingCategoryId(null); }}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                onClick={() => {
+                  setShowCreateCategory(true);
+                  setEditingCategoryId(null);
+                }}
+                className="btn-primary btn-sm"
               >
                 Add category
               </button>
             </div>
 
             {showCreateCategory && (
-              <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                <h4 className="text-sm font-semibold text-slate-800 mb-3">New category</h4>
-                <form onSubmit={handleCreateCategory} className="space-y-3 max-w-md">
+              <div className="surface-muted mb-6 p-5">
+                <h4 className="mb-3 text-sm font-semibold text-slate-900">New category</h4>
+                <form onSubmit={handleCreateCategory} className="max-w-md space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Name</label>
-                    <input name="name" type="text" required placeholder="e.g. Development" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                    <label className="form-label mb-0.5">Name</label>
+                    <input
+                      name="name"
+                      type="text"
+                      required
+                      placeholder="e.g. Development"
+                      className="input-field"
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Slug (URL)</label>
-                    <input name="slug" type="text" required placeholder="e.g. development" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                    <label className="form-label mb-0.5">Slug (URL)</label>
+                    <input
+                      name="slug"
+                      type="text"
+                      required
+                      placeholder="e.g. development"
+                      className="input-field"
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Description (optional)</label>
-                    <textarea name="description" rows={2} placeholder="Short description" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                    <label className="form-label mb-0.5">Description (optional)</label>
+                    <textarea
+                      name="description"
+                      rows={2}
+                      placeholder="Short description"
+                      className="textarea-field min-h-[4.5rem]"
+                    />
                   </div>
-                  <div className="flex gap-2">
-                    <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700">Create</button>
-                    <button type="button" onClick={() => setShowCreateCategory(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Cancel</button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="submit" className="btn-primary btn-sm">
+                      Create
+                    </button>
+                    <button type="button" onClick={() => setShowCreateCategory(false)} className="btn-secondary btn-sm">
+                      Cancel
+                    </button>
                   </div>
                 </form>
               </div>
             )}
 
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="surface-card overflow-hidden p-0">
               <table className="min-w-full divide-y divide-slate-200 text-sm">
                 <thead className="bg-slate-50">
                   <tr>

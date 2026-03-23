@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="700" y="40" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold">Sequence Requete</text>
+
+  <!-- Participants -->
+  <g font-family="Arial" font-size="20" text-anchor="middle">
+    <rect x="70" y="80" width="180" height="45" fill="#f8f8f8" stroke="#111" stroke-width="2"/><text x="160" y="110">Browser</text>
+    <rect x="300" y="80" width="180" height="45" fill="#f8f8f8" stroke="#111" stroke-width="2"/><text x="390" y="110">api.js</text>
+    <rect x="530" y="80" width="180" height="45" fill="#f8f8f8" stroke="#111" stroke-width="2"/><text x="620" y="110">auth.js</text>
+    <rect x="760" y="80" width="180" height="45" fill="#f8f8f8" stroke="#111" stroke-width="2"/><text x="850" y="110">Controller</text>
+    <rect x="990" y="80" width="260" height="45" fill="#f8f8f8" stroke="#111" stroke-width="2"/><text x="1120" y="110">MongoDB</text>
+  </g>
+
+  <!-- Lifelines -->
+  <line x1="160" y1="125" x2="160" y2="850" stroke="#777" stroke-width="2" stroke-dasharray="8 8"/>
+  <line x1="390" y1="125" x2="390" y2="850" stroke="#777" stroke-width="2" stroke-dasharray="8 8"/>
+  <line x1="620" y1="125" x2="620" y2="850" stroke="#777" stroke-width="2" stroke-dasharray="8 8"/>
+  <line x1="850" y1="125" x2="850" y2="850" stroke="#777" stroke-width="2" stroke-dasharray="8 8"/>
+  <line x1="1120" y1="125" x2="1120" y2="850" stroke="#777" stroke-width="2" stroke-dasharray="8 8"/>
+
+  <!-- Messages -->
+  <g font-family="Arial" font-size="16" fill="#111">
+    <line x1="160" y1="180" x2="390" y2="180" stroke="#111" stroke-width="2"/>
+    <polygon points="390,180 378,174 378,186" fill="#111"/>
+    <text x="275" y="170" text-anchor="middle">HTTP request</text>
+
+    <line x1="390" y1="250" x2="620" y2="250" stroke="#111" stroke-width="2"/>
+    <polygon points="620,250 608,244 608,256" fill="#111"/>
+    <text x="505" y="240" text-anchor="middle">Attach token</text>
+
+    <line x1="620" y1="320" x2="850" y2="320" stroke="#111" stroke-width="2"/>
+    <polygon points="850,320 838,314 838,326" fill="#111"/>
+    <text x="735" y="310" text-anchor="middle">Validated request</text>
+
+    <line x1="850" y1="390" x2="1120" y2="390" stroke="#111" stroke-width="2"/>
+    <polygon points="1120,390 1108,384 1108,396" fill="#111"/>
+    <text x="985" y="380" text-anchor="middle">Query</text>
+
+    <line x1="1120" y1="460" x2="850" y2="460" stroke="#111" stroke-width="2" stroke-dasharray="6 6"/>
+    <polygon points="850,460 862,454 862,466" fill="#111"/>
+    <text x="985" y="450" text-anchor="middle">Data</text>
+
+    <line x1="850" y1="530" x2="620" y2="530" stroke="#111" stroke-width="2" stroke-dasharray="6 6"/>
+    <polygon points="620,530 632,524 632,536" fill="#111"/>
+    <text x="735" y="520" text-anchor="middle">Response payload</text>
+
+    <line x1="620" y1="600" x2="390" y2="600" stroke="#111" stroke-width="2" stroke-dasharray="6 6"/>
+    <polygon points="390,600 402,594 402,606" fill="#111"/>
+    <text x="505" y="590" text-anchor="middle">Final response</text>
+
+    <line x1="390" y1="670" x2="160" y2="670" stroke="#111" stroke-width="2" stroke-dasharray="6 6"/>
+    <polygon points="160,670 172,664 172,676" fill="#111"/>
+    <text x="275" y="660" text-anchor="middle">JSON response</text>
+  </g>
+</svg>

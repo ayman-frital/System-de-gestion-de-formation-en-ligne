@@ -2,11 +2,22 @@ const Course = require('../models/Course');
 const Review = require('../models/Review');
 const Category = require('../models/Category');
 const Subcategory = require('../models/Subcategory');
+const { canManageCourse } = require('../utils/courseAccess');
 
-function populateCategorySubcategory(doc) {
-  return doc
-    .populate('categoryId', 'name slug description icon')
-    .populate('subcategoryId', 'name slug description categoryId');
+const CATEGORY_SUB_POPULATE = [
+  { path: 'categoryId', select: 'name slug description icon' },
+  { path: 'subcategoryId', select: 'name slug description categoryId' },
+];
+
+/** Query builder: chain on Course.find… */
+function populateCategorySubcategory(query) {
+  return query.populate(CATEGORY_SUB_POPULATE);
+}
+
+/** Mongoose document after save: populate returns a Promise in Mongoose 7+ */
+async function populateCourseDocument(doc) {
+  await doc.populate(CATEGORY_SUB_POPULATE);
+  return doc;
 }
 
 exports.createCourse = async (req, res) => {
@@ -23,6 +34,9 @@ exports.createCourse = async (req, res) => {
       thumbnail,
     } = req.body;
 
+    const thumbnailTrimmed =
+      thumbnail != null && String(thumbnail).trim() ? String(thumbnail).trim() : undefined;
+
     const course = new Course({
       title,
       description,
@@ -32,12 +46,12 @@ exports.createCourse = async (req, res) => {
       subcategorySlug: subcategorySlug != null ? String(subcategorySlug).trim() || undefined : undefined,
       level,
       price,
-      thumbnail: thumbnail || undefined,
+      thumbnail: thumbnailTrimmed,
       instructor: req.user.id,
     });
 
     await course.save();
-    await populateCategorySubcategory(course);
+    await populateCourseDocument(course);
 
     res.status(201).json({
       message: 'Course created successfully',
@@ -149,6 +163,10 @@ exports.getCourseById = async (req, res) => {
       return res.status(404).json({ error: 'Course not found' });
     }
 
+    if (!course.isPublished && !canManageCourse(course, req.user)) {
+      return res.status(404).json({ error: 'Course not found' });
+    }
+
     res.status(200).json({ course });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -188,15 +206,17 @@ exports.updateCourse = async (req, res) => {
         updateData[field] = req.body[field];
       }
     });
+    if (updateData.thumbnail !== undefined) {
+      const t = updateData.thumbnail;
+      updateData.thumbnail = t != null && String(t).trim() ? String(t).trim() : null;
+    }
 
     const updatedCourse = await Course.findByIdAndUpdate(
       req.params.id,
       updateData,
       { new: true, runValidators: true }
     );
-    const populatedCourse = await populateCategorySubcategory(
-      Course.findById(updatedCourse._id)
-    ).exec();
+    const populatedCourse = await populateCategorySubcategory(Course.findById(updatedCourse._id)).exec();
 
     res.status(200).json({
       message: 'Course updated successfully',
@@ -215,9 +235,8 @@ exports.deleteCourse = async (req, res) => {
       return res.status(404).json({ error: 'Course not found' });
     }
 
-    // Verify authorization - only instructor can delete their course
-    if (course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can delete this course' });
+    if (!canManageCourse(course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can delete this course' });
     }
 
     await Course.findByIdAndDelete(req.params.id);

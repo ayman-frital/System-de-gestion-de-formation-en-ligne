@@ -99,7 +99,9 @@ export default function CategoryPage() {
   return (
     <div className="space-y-10 sm:space-y-14">
       <PageHero
-        variant="default"
+        variant="large"
+        overlayVariant="indigo"
+        className="rounded-none shadow-none"
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: category.name },

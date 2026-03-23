@@ -8,11 +8,11 @@ export default function MainLayout({ children }) {
   const isHome = pathname === '/';
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col">
       <Navbar isHomePage={isHome} />
       <main className="flex-1 overflow-x-hidden">
         {isHome ? (children ?? <Outlet />) : (
-          <div className="container mx-auto px-4 py-6">
+          <div className="container mx-auto px-4 py-8 sm:px-6 sm:py-10">
             {children ?? <Outlet />}
           </div>
         )}

@@ -22,7 +22,9 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error?.response?.status;
-    if (status === 401 || status === 403) {
+    // 401: missing or invalid auth — clear session and send to login.
+    // 403: authenticated but not allowed — leave session intact; callers show a permission message.
+    if (status === 401) {
       const currentPath = window.location.pathname + window.location.search;
       localStorage.removeItem('sgf_token');
       localStorage.removeItem('sgf_auth');

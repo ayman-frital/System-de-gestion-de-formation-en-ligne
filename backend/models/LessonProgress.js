@@ -21,7 +21,7 @@ const lessonProgressSchema = new mongoose.Schema(
       default: null
     },
     watchedDuration: {
-      type: Number, // minutes watched
+      type: Number, // seconds watched (aligned with lesson.duration and video.currentTime)
       default: 0
     },
     lastWatchedAt: {

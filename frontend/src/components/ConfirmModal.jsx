@@ -41,31 +41,22 @@ export default function ConfirmModal({
         onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
         aria-hidden
       />
-      <div className="relative rounded-2xl border border-slate-200 bg-white p-6 shadow-xl max-w-md w-full">
-        <h2 id="confirm-title" className="text-lg font-semibold text-slate-900">
+      <div className="relative w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card-hover">
+        <h2 id="confirm-title" className="text-lg font-semibold tracking-tight text-slate-900">
           {title}
         </h2>
-        <p id="confirm-desc" className="mt-2 text-sm text-slate-600">
+        <p id="confirm-desc" className="mt-2 text-sm leading-relaxed text-slate-600">
           {message}
         </p>
-        <div className="mt-6 flex gap-3 justify-end">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
-          >
+        <div className="mt-6 flex flex-wrap justify-end gap-2 sm:gap-3">
+          <button type="button" onClick={onCancel} disabled={loading} className="btn-secondary btn-sm">
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`rounded-xl px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50 transition-colors ${
-              isDanger
-                ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                : 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500'
-            } focus:outline-none focus:ring-2 focus:ring-offset-2`}
+            className={isDanger ? 'btn-danger btn-sm sm:px-5' : 'btn-primary btn-sm sm:px-5'}
           >
             {loading ? (
               <span className="inline-flex items-center gap-2">

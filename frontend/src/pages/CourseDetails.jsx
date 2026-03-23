@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import CourseThumbnail from '../components/CourseThumbnail.jsx';
 
 function InstructorInfo({ instructor, className = 'text-slate-600' }) {
   if (!instructor) return <span className={className}>Instructor</span>;
@@ -137,10 +138,12 @@ function Curriculum({ sectionsWithLessons }) {
 function ReviewForm({ myReview, onSubmit, submitting, success, error: formError }) {
   const [rating, setRating] = useState(myReview?.rating ?? 0);
   const [comment, setComment] = useState(myReview?.comment ?? '');
+  const [hoverRating, setHoverRating] = useState(0);
 
   React.useEffect(() => {
     setRating(myReview?.rating ?? 0);
     setComment(myReview?.comment ?? '');
+    setHoverRating(0);
   }, [myReview?.rating, myReview?.comment]);
 
   const handleSubmit = (e) => {
@@ -157,22 +160,36 @@ function ReviewForm({ myReview, onSubmit, submitting, success, error: formError 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">Rating (1–5)</label>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Select a rating from 1 to 5 stars">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
                 key={n}
                 type="button"
+                role="radio"
+                aria-checked={rating === n}
+                aria-label={`${n} star${n > 1 ? 's' : ''}`}
                 onClick={() => setRating(n)}
-                className={`h-10 w-10 rounded-lg border text-sm font-medium transition-colors ${
-                  rating === n
-                    ? 'border-amber-500 bg-amber-50 text-amber-700'
-                    : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
+                onMouseEnter={() => setHoverRating(n)}
+                onMouseLeave={() => setHoverRating(0)}
+                onFocus={() => setHoverRating(n)}
+                onBlur={() => setHoverRating(0)}
+                className="rounded-md p-1 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                {n}
+                {(hoverRating || rating) >= n ? (
+                  <svg className="h-8 w-8 text-amber-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                ) : (
+                  <svg className="h-8 w-8 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 20 20" aria-hidden>
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                )}
               </button>
             ))}
           </div>
+          <p className="mt-1 text-xs text-slate-500">
+            {rating > 0 ? `Selected: ${rating} star${rating > 1 ? 's' : ''}` : 'Select a star rating'}
+          </p>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">Comment (optional)</label>
@@ -472,15 +489,12 @@ export default function CourseDetails() {
         {/* Hero section */}
         <header className="relative overflow-hidden rounded-2xl bg-slate-900 shadow-xl">
           <div className="absolute inset-0">
-            {course?.thumbnail ? (
-              <img
-                src={course.thumbnail}
-                alt=""
-                className="h-full w-full object-cover opacity-40"
-              />
-            ) : (
-              <div className="h-full w-full bg-gradient-to-br from-slate-800 to-slate-700" />
-            )}
+            <CourseThumbnail
+              course={course}
+              variant="hero"
+              loading="eager"
+              imgClassName="h-full w-full object-cover opacity-40"
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-900/95 via-slate-900/60 to-slate-900/40" />
           </div>
           <div className="relative px-6 py-10 sm:px-10 sm:py-14">
@@ -508,17 +522,28 @@ export default function CourseDetails() {
               </div>
               <div className="shrink-0 pt-4 sm:pt-0">
                 {isEnrolled ? (
-                  <button
-                    type="button"
-                    onClick={handleContinueLearning}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-8 py-4 text-base font-semibold text-slate-900 shadow-lg transition-colors duration-200 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-900"
-                  >
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Continue learning
-                  </button>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={handleContinueLearning}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-8 py-4 text-base font-semibold text-slate-900 shadow-lg transition-colors duration-200 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-900"
+                    >
+                      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Continue learning
+                    </button>
+                    <Link
+                      to={`/learning/${courseId}/discussion`}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 bg-white/10 px-6 py-4 text-base font-semibold text-white backdrop-blur-sm transition-colors duration-200 hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-slate-900"
+                    >
+                      <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                      </svg>
+                      Discussion
+                    </Link>
+                  </div>
                 ) : (
                   <button
                     type="button"

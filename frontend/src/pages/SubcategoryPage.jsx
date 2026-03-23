@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import PageHero from '../components/PageHero.jsx';
+import CourseThumbnail from '../components/CourseThumbnail.jsx';
 
 function instructorName(course) {
   const instr = course.instructor;
@@ -152,7 +153,9 @@ export default function SubcategoryPage() {
   return (
     <div className="space-y-8 sm:space-y-10">
       <PageHero
-        variant="default"
+        variant="large"
+        overlayVariant="indigo"
+        className="rounded-none shadow-none"
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: category?.name ?? 'Category', to: category?.slug ? `/categories/${category.slug}` : undefined },
@@ -252,15 +255,11 @@ export default function SubcategoryPage() {
                     onClick={() => navigate(`/courses/${course._id}`)}
                   >
                     <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-                      {course.thumbnail ? (
-                        <img src={course.thumbnail} alt="" className="h-full w-full object-cover group-hover:scale-[1.02] transition-transform" loading="lazy" />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
-                          <svg className="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                          </svg>
-                        </div>
-                      )}
+                      <CourseThumbnail
+                        course={course}
+                        imgClassName="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
+                        loading="lazy"
+                      />
                       <div className="absolute left-3 top-3 flex flex-wrap gap-2">
                         <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200 backdrop-blur">
                           {levelLabel(normalizeLevel(course?.level))}

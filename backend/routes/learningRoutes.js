@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const learningController = require('../controllers/learningController');
+const discussionController = require('../controllers/discussionController');
 const { authenticateToken } = require('../middleware/auth');
 
 // All learning routes require authentication
@@ -31,5 +32,11 @@ router.get('/courses/:courseId/quiz', learningController.getQuizForCourse);
 router.post('/courses/:courseId/quiz/submit', learningController.submitQuiz);
 // Get latest quiz result
 router.get('/courses/:courseId/quiz/result', learningController.getQuizResult);
+
+// --- Course discussion (enrolled learners only) ---
+router.get('/courses/:courseId/discussion/threads', discussionController.listThreads);
+router.post('/courses/:courseId/discussion/threads', discussionController.createThread);
+router.get('/courses/:courseId/discussion/threads/:threadId', discussionController.getThread);
+router.post('/courses/:courseId/discussion/threads/:threadId/replies', discussionController.createReply);
 
 module.exports = router;

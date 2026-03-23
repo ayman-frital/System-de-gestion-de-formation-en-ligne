@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <text x="700" y="36" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold">Maquette Dashboard Etudiant</text>
+
+  <rect x="30" y="60" width="1340" height="70" fill="#f7f7f7" stroke="#111" stroke-width="2"/>
+  <text x="55" y="103" font-family="Arial" font-size="20">Header: Logo | Search | Profile</text>
+
+  <rect x="30" y="145" width="260" height="720" fill="#fbfbfb" stroke="#111" stroke-width="2"/>
+  <text x="55" y="185" font-family="Arial" font-size="18">Navigation</text>
+  <text x="55" y="220" font-family="Arial" font-size="16">- Mes cours</text>
+  <text x="55" y="250" font-family="Arial" font-size="16">- Progression</text>
+  <text x="55" y="280" font-family="Arial" font-size="16">- Certificats</text>
+  <text x="55" y="310" font-family="Arial" font-size="16">- Messages</text>
+  <text x="55" y="340" font-family="Arial" font-size="16">- Parametres</text>
+
+  <!-- Main -->
+  <rect x="310" y="145" width="1060" height="720" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="340" y="185" font-family="Arial" font-size="22">Dashboard</text>
+
+  <rect x="340" y="210" width="240" height="90" fill="#f8f8f8" stroke="#111" stroke-width="2"/>
+  <text x="360" y="245" font-family="Arial" font-size="15">Cours inscrits</text>
+  <text x="360" y="275" font-family="Arial" font-size="28" font-weight="bold">12</text>
+
+  <rect x="610" y="210" width="240" height="90" fill="#f8f8f8" stroke="#111" stroke-width="2"/>
+  <text x="630" y="245" font-family="Arial" font-size="15">Progression moyenne</text>
+  <text x="630" y="275" font-family="Arial" font-size="28" font-weight="bold">68%</text>
+
+  <rect x="880" y="210" width="240" height="90" fill="#f8f8f8" stroke="#111" stroke-width="2"/>
+  <text x="900" y="245" font-family="Arial" font-size="15">Certificats</text>
+  <text x="900" y="275" font-family="Arial" font-size="28" font-weight="bold">4</text>
+
+  <text x="340" y="355" font-family="Arial" font-size="20">Mes cours en progression</text>
+
+  <rect x="340" y="380" width="560" height="60" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="360" y="415" font-family="Arial" font-size="16">React Avance - 78%</text>
+  <rect x="560" y="397" width="300" height="24" fill="#eee" stroke="#111"/>
+  <rect x="560" y="397" width="234" height="24" fill="#cfcfcf" stroke="#111"/>
+
+  <rect x="340" y="455" width="560" height="60" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="360" y="490" font-family="Arial" font-size="16">Node.js API - 52%</text>
+  <rect x="560" y="472" width="300" height="24" fill="#eee" stroke="#111"/>
+  <rect x="560" y="472" width="156" height="24" fill="#cfcfcf" stroke="#111"/>
+
+  <rect x="340" y="530" width="560" height="60" fill="#fff" stroke="#111" stroke-width="2"/>
+  <text x="360" y="565" font-family="Arial" font-size="16">MongoDB Pratique - 34%</text>
+  <rect x="560" y="547" width="300" height="24" fill="#eee" stroke="#111"/>
+  <rect x="560" y="547" width="102" height="24" fill="#cfcfcf" stroke="#111"/>
+
+  <rect x="930" y="380" width="410" height="310" fill="#fbfbfb" stroke="#111" stroke-width="2"/>
+  <text x="950" y="415" font-family="Arial" font-size="19">Activite recente</text>
+  <text x="950" y="450" font-family="Arial" font-size="15">- Quiz "API REST" reussi</text>
+  <text x="950" y="480" font-family="Arial" font-size="15">- Nouvelle reponse en discussion</text>
+  <text x="950" y="510" font-family="Arial" font-size="15">- Certificat "React Avance"</text>
+  <text x="950" y="540" font-family="Arial" font-size="15">- Message de l'instructeur</text>
+</svg>

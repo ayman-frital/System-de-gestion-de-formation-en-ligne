@@ -20,6 +20,7 @@ const lessonSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Please provide a video URL'],
     },
+    // Duration in seconds (matches HTML5 video.currentTime units)
     duration: {
       type: Number,
       required: true,
@@ -32,7 +33,7 @@ const lessonSchema = new mongoose.Schema(
     },
     isPublished: {
       type: Boolean,
-      default: false,
+      default: true,
     },
     thumbnail: {
       type: String,

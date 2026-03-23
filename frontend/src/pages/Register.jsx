@@ -54,71 +54,73 @@ export default function Register() {
   };
 
   return (
-    <div className="mx-auto max-w-md space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
-      <header className="space-y-1">
-        <h2 className="text-lg font-semibold text-slate-900">Create your account</h2>
-        <p className="text-xs text-slate-600">
-          Enter your details to create an account and start learning.
-        </p>
+    <div className="auth-card">
+      <header className="space-y-1.5">
+        <p className="section-kicker">Get started</p>
+        <h2 className="text-xl font-semibold tracking-tight text-slate-900">Create your account</h2>
+        <p className="text-sm text-slate-600">Enter your details to create an account and start learning.</p>
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-        <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-700">Name</label>
+        <div className="space-y-1.5">
+          <label className="form-label" htmlFor="register-name">
+            Name
+          </label>
           <input
+            id="register-name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm transition-colors duration-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field"
             placeholder="Your name"
+            autoComplete="name"
             required
           />
         </div>
-        <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-700">Email</label>
+        <div className="space-y-1.5">
+          <label className="form-label" htmlFor="register-email">
+            Email
+          </label>
           <input
+            id="register-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm transition-colors duration-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field"
             placeholder="you@example.com"
+            autoComplete="email"
             required
           />
         </div>
-        <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-700">Password</label>
+        <div className="space-y-1.5">
+          <label className="form-label" htmlFor="register-password">
+            Password
+          </label>
           <input
+            id="register-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm transition-colors duration-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field"
             placeholder="••••••••"
+            autoComplete="new-password"
             required
           />
         </div>
 
-        {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-            {error}
-          </p>
-        )}
+        {error && <p className="form-error">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-2 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-70"
-        >
+        <button type="submit" disabled={loading} className="btn-primary mt-1 w-full">
           {loading ? 'Creating account…' : 'Register'}
         </button>
       </form>
 
-      <p className="text-center text-xs text-slate-600">
+      <p className="text-center text-sm text-slate-600">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">
+        <Link to="/login" className="link-primary">
           Login
         </Link>
       </p>
     </div>
   );
 }
-

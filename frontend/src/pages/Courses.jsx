@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import PageHero from '../components/PageHero.jsx';
+import CourseThumbnail from '../components/CourseThumbnail.jsx';
 
 const LEVEL_LABELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 
@@ -94,6 +95,7 @@ export default function Courses() {
   }, [categories]);
 
   const filteredCourses = courses;
+  const hasActiveFilters = Boolean(searchQuery.trim() || categoryFilter || levelFilter || priceFilter);
 
   const instructorName = (course) => {
     const instr = course.instructor;
@@ -101,15 +103,25 @@ export default function Courses() {
     return typeof instr === 'object' ? instr.name || instr.email || 'Instructor' : 'Instructor';
   };
 
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter('');
+    setLevelFilter('');
+    setPriceFilter('');
+    applyFiltersToUrl({ search: '', category: '', level: '', price: '' });
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="page-section">
       <PageHero
-        variant="default"
+        variant="large"
+        className="rounded-none shadow-none"
         title="Course marketplace"
-        subtitle="Browse and enroll in courses. Click a course or Enroll to view details."
+        subtitle="Discover high-quality courses, refine by level or category, and start learning in minutes."
+        overlayVariant="indigo"
         showSearch
         searchSlot={
-          <div className="relative w-full overflow-hidden rounded-xl bg-white shadow-xl shadow-black/20 sm:rounded-2xl sm:ring-1 sm:ring-white/10">
+          <div className="relative w-full overflow-hidden rounded-xl bg-white shadow-xl shadow-black/20 transition-ui sm:rounded-2xl sm:ring-1 sm:ring-white/10">
             <span className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-slate-400">
               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -129,57 +141,95 @@ export default function Courses() {
         }
       />
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="category-filter" className="text-sm font-medium text-slate-700">Category</label>
-          <select
-            id="category-filter"
-            value={categoryFilter}
-            onChange={(e) => { const v = e.target.value; setCategoryFilter(v); applyFiltersToUrl({ category: v }); }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          >
-            {categoryOptions.map((cat) => (
-              <option key={cat.value || '__all__'} value={cat.value}>{cat.label}</option>
-            ))}
-          </select>
-          <label htmlFor="level-filter" className="text-sm font-medium text-slate-700">Level</label>
-          <select
-            id="level-filter"
-            value={levelFilter}
-            onChange={(e) => { const v = e.target.value; setLevelFilter(v); applyFiltersToUrl({ level: v }); }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          >
-            <option value="">All levels</option>
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
-          </select>
-          <label htmlFor="price-filter" className="text-sm font-medium text-slate-700">Price</label>
-          <select
-            id="price-filter"
-            value={priceFilter}
-            onChange={(e) => { const v = e.target.value; setPriceFilter(v); applyFiltersToUrl({ price: v }); }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          >
-            <option value="">All</option>
-            <option value="free">Free</option>
-          </select>
-      </div>
+      {/* Filters and quick actions */}
+      <section className="surface-panel space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="section-kicker">Refine results</p>
+            <h2 className="section-heading mt-1">Filters</h2>
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="btn-secondary btn-sm"
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+
+        <div className="filter-bar">
+          <div className="w-full min-w-[11rem] flex-1 sm:w-auto sm:flex-none">
+            <label htmlFor="category-filter" className="form-label mb-1.5">Category</label>
+            <select
+              id="category-filter"
+              value={categoryFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCategoryFilter(v);
+                applyFiltersToUrl({ category: v });
+              }}
+              className="select-field py-2 text-sm"
+            >
+              {categoryOptions.map((cat) => (
+                <option key={cat.value || '__all__'} value={cat.value}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="w-full min-w-[9rem] flex-1 sm:w-auto sm:flex-none">
+            <label htmlFor="level-filter" className="form-label mb-1.5">Level</label>
+            <select
+              id="level-filter"
+              value={levelFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setLevelFilter(v);
+                applyFiltersToUrl({ level: v });
+              }}
+              className="select-field py-2 text-sm"
+            >
+              <option value="">All levels</option>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+          <div className="w-full min-w-[7rem] flex-1 sm:w-auto sm:flex-none">
+            <label htmlFor="price-filter" className="form-label mb-1.5">Price</label>
+            <select
+              id="price-filter"
+              value={priceFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPriceFilter(v);
+                applyFiltersToUrl({ price: v });
+              }}
+              className="select-field py-2 text-sm"
+            >
+              <option value="">All prices</option>
+              <option value="free">Free</option>
+            </select>
+          </div>
+        </div>
+      </section>
 
       {/* Content */}
       {loading && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+              className="surface-elevated overflow-hidden"
               aria-hidden
             >
-              <div className="aspect-video animate-pulse bg-slate-200" />
+              <div className="skeleton aspect-video" />
               <div className="space-y-3 p-4">
-                <div className="h-5 w-3/4 animate-pulse rounded bg-slate-200" />
-                <div className="h-4 w-1/2 animate-pulse rounded bg-slate-200" />
-                <div className="h-9 w-full animate-pulse rounded-lg bg-slate-200" />
+                <div className="skeleton h-5 w-3/4" />
+                <div className="skeleton h-4 w-1/2" />
+                <div className="skeleton h-9 w-full rounded-xl" />
               </div>
             </div>
           ))}
@@ -187,92 +237,108 @@ export default function Courses() {
       )}
 
       {error && !loading && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <p className="font-medium">Could not load courses</p>
-          <p className="mt-1">{error}</p>
+        <div className="alert-error">
+          <p className="font-semibold">Could not load courses</p>
+          <p className="mt-1 text-xs text-red-800/90">{error}</p>
         </div>
       )}
 
       {!loading && !error && (
         <>
-          {filteredCourses.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">
-              <p className="font-medium">No courses match your filters.</p>
-              <p className="mt-1 text-sm">
-                Try adjusting the search or category, or check back later for new courses.
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-medium text-slate-600">
+                Showing <span className="font-semibold text-slate-900">{filteredCourses.length}</span>{' '}
+                course{filteredCourses.length === 1 ? '' : 's'}
               </p>
             </div>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredCourses.map((course) => (
-                <article
-                  key={course._id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md"
-                >
+
+            {filteredCourses.length === 0 ? (
+              <div className="empty-state text-slate-600">
+                <div className="empty-state-icon" aria-hidden>
+                  <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-4.35-4.35m1.85-5.65a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z" />
+                  </svg>
+                </div>
+                <p className="font-semibold text-slate-900">
+                  {hasActiveFilters ? 'No courses match these filters yet.' : 'No courses available right now.'}
+                </p>
+                <p className="mt-2 text-sm text-slate-500">
+                  {hasActiveFilters
+                    ? 'Try broadening your search or removing one filter to see more courses.'
+                    : 'Check back later for newly published courses.'}
+                </p>
+                {hasActiveFilters && (
                   <button
                     type="button"
-                    className="group flex flex-1 flex-col text-left"
-                    onClick={() => navigate(`/courses/${course._id}`)}
+                    onClick={clearAllFilters}
+                    className="btn-secondary mt-5"
                   >
-                    <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-                      {course.thumbnail ? (
-                        <img
-                          src={course.thumbnail}
-                          alt=""
-                          className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
-                          <svg className="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                          </svg>
-                        </div>
-                      )}
-                      <div className="absolute bottom-2 left-2 flex flex-wrap gap-1.5">
-                        {course.level && (
-                          <span className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
-                            {LEVEL_LABELS[course.level] || course.level}
-                          </span>
-                        )}
-                        {(course.price == null || course.price === 0) ? (
-                          <span className="rounded-md bg-emerald-600/90 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">Free</span>
-                        ) : (
-                          <span className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">{Number(course.price).toFixed(0)} €</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex flex-1 flex-col p-4">
-                      <h2 className="font-semibold text-slate-900 line-clamp-2 group-hover:text-indigo-600">
-                        {course.title}
-                      </h2>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {instructorName(course)}
-                      </p>
-                      <div className="mt-2 flex items-center gap-2 flex-wrap">
-                        {course.averageRating != null && course.totalReviews > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-sm font-medium text-amber-800">
-                            ★ {Number(course.averageRating).toFixed(1)}
-                            <span className="text-amber-700">({course.totalReviews})</span>
-                          </span>
-                        )}
-                        {course.category && (
-                          <span className="text-xs text-slate-500">{course.category}</span>
-                        )}
-                      </div>
-                    </div>
+                    Reset filters
                   </button>
-                  <div className="border-t border-slate-100 p-4 pt-0">
-                    <Link
-                      to={`/courses/${course._id}`}
-                      className="block w-full rounded-xl bg-indigo-600 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                )}
+              </div>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredCourses.map((course) => (
+                  <article
+                    key={course._id}
+                    className="surface-interactive group flex flex-col overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      className="flex flex-1 flex-col text-left"
+                      onClick={() => navigate(`/courses/${course._id}`)}
                     >
-                      View course
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+                      <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
+                        <CourseThumbnail
+                          course={course}
+                          imgClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 via-transparent to-transparent opacity-80" />
+                        <div className="absolute bottom-2 left-2 flex flex-wrap gap-1.5">
+                          {course.level && (
+                            <span className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+                              {LEVEL_LABELS[course.level] || course.level}
+                            </span>
+                          )}
+                          {(course.price == null || course.price === 0) ? (
+                            <span className="rounded-md bg-emerald-600/90 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">Free</span>
+                          ) : (
+                            <span className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">{Number(course.price).toFixed(0)} €</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-1 flex-col p-5">
+                        <h2 className="line-clamp-2 text-base font-semibold tracking-tight text-slate-900 transition-colors duration-200 group-hover:text-brand-700 sm:text-lg">
+                          {course.title}
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {instructorName(course)}
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {course.averageRating != null && course.totalReviews > 0 && (
+                            <span className="badge-warning">
+                              ★ {Number(course.averageRating).toFixed(1)}
+                              <span className="ml-1 text-amber-800/90">({course.totalReviews})</span>
+                            </span>
+                          )}
+                          {course.category && (
+                            <span className="badge-neutral">{course.category}</span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                    <div className="border-t border-slate-100/90 p-4 pt-0">
+                      <Link to={`/courses/${course._id}`} className="btn-primary block w-full py-3">
+                        View course
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
         </>
       )}
     </div>

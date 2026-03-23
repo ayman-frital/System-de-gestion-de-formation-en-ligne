@@ -5,7 +5,11 @@ const {
   getMyCertificates,
   getCertificateByCourse,
   downloadCertificatePdf,
+  verifyCertificatePublic,
 } = require('../controllers/certificateController');
+
+// Public verification route for QR code links
+router.get('/verify/:certificateId', verifyCertificatePublic);
 
 // All certificate routes require authentication
 router.get('/my-certificates', authenticateToken, getMyCertificates);

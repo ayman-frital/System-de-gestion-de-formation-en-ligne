@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, optionalAuthenticateToken } = require('../middleware/auth');
 const { authorizeRole } = require('../middleware/roleMiddleware');
 const {
   createCourse,
@@ -24,8 +24,8 @@ router.get('/admin', authenticateToken, authorizeRole('admin'), getAdminCourses)
 // Get all published courses
 router.get('/', getAllCourses);
 
-// Get course by ID
-router.get('/:id', getCourseById);
+// Get course by ID (optional auth: instructors/admins can view unpublished drafts)
+router.get('/:id', optionalAuthenticateToken, getCourseById);
 
 // Update course
 router.put('/:id', authenticateToken, updateCourse);

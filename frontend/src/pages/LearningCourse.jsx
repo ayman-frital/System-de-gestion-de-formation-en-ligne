@@ -2,6 +2,9 @@ import React, { useState, useEffect, useCallback, useRef, useMemo, useId } from 
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import PageHero from '../components/PageHero.jsx';
+import { FailedLoadBlock, PermissionDeniedBlock } from '../components/RequestErrorAlert.jsx';
+import { getPermissionOrApiMessage, normalizeLoadError } from '../utils/apiErrors.js';
+import { resolveLessonVideoPlayback } from '../utils/lessonVideo.js';
 
 const WATCHED_THROTTLE_MS = 15000; // send watched at most every 15s
 const WATCHED_POLL_MS = 5000;      // check video time every 5s
@@ -96,12 +99,12 @@ function getAllLessons(sections) {
   return sections.flatMap((s) => s.lessons || []);
 }
 
-/** Send watched duration to API (watchedDuration in minutes). Swallows errors. */
-async function sendWatchedDuration(lessonId, watchedDurationMinutes) {
-  if (!lessonId || watchedDurationMinutes == null || watchedDurationMinutes < 0) return;
+/** Send watched position to API (seconds, same as HTML5 video.currentTime). Swallows errors. */
+async function sendWatchedDuration(lessonId, watchedSeconds) {
+  if (!lessonId || watchedSeconds == null || watchedSeconds < 0) return;
   try {
     await api.put(`/api/learning/lessons/${lessonId}/watched`, {
-      watchedDuration: Math.max(0, watchedDurationMinutes),
+      watchedDuration: Math.max(0, watchedSeconds),
     });
   } catch (err) {
     console.error('Watched progress update failed:', err?.response?.data || err?.message);
@@ -119,8 +122,8 @@ export default function LearningCourse() {
   const [completeError, setCompleteError] = useState(null);
 
   const videoRef = useRef(null);
-  const lastWatchedSentRef = useRef({ lessonId: null, minutes: 0, time: 0 });
-  const pendingFlushRef = useRef({ lessonId: null, minutes: 0 });
+  const lastWatchedSentRef = useRef({ lessonId: null, seconds: 0, time: 0 });
+  const pendingFlushRef = useRef({ lessonId: null, seconds: 0 });
   const selectedLessonRef = useRef(selectedLesson);
   selectedLessonRef.current = selectedLesson;
 
@@ -170,17 +173,21 @@ export default function LearningCourse() {
     const lesson = selectedLessonRef.current;
     const video = videoRef.current;
     if (!lesson?._id || !lesson.videoUrl) return;
-    const minutes = video ? video.currentTime / 60 : pendingFlushRef.current?.lessonId === lesson._id ? pendingFlushRef.current.minutes : 0;
-    if (minutes <= 0) return;
-    pendingFlushRef.current = { lessonId: lesson._id, minutes };
-    sendWatchedDuration(lesson._id, minutes);
+    const seconds = video
+      ? video.currentTime
+      : pendingFlushRef.current?.lessonId === lesson._id
+        ? pendingFlushRef.current.seconds
+        : 0;
+    if (seconds <= 0) return;
+    pendingFlushRef.current = { lessonId: lesson._id, seconds };
+    sendWatchedDuration(lesson._id, seconds);
   }, []);
 
   useEffect(() => {
     const onBeforeUnload = () => {
-      const { lessonId, minutes } = pendingFlushRef.current;
-      if (lessonId && minutes > 0) {
-        sendWatchedDuration(lessonId, minutes);
+      const { lessonId, seconds } = pendingFlushRef.current;
+      if (lessonId && seconds > 0) {
+        sendWatchedDuration(lessonId, seconds);
       }
     };
     window.addEventListener('beforeunload', onBeforeUnload);
@@ -196,16 +203,16 @@ export default function LearningCourse() {
     const intervalId = setInterval(() => {
       const video = videoRef.current;
       if (!video) return;
-      const minutes = video.currentTime / 60;
-      if (minutes < 0) return;
+      const seconds = video.currentTime;
+      if (seconds < 0) return;
       const now = Date.now();
-      const { lessonId, minutes: lastMinutes, time: lastTime } = lastWatchedSentRef.current;
+      const { lessonId, seconds: lastSec, time: lastTime } = lastWatchedSentRef.current;
       const throttleOk = lessonId !== selectedLesson._id || (now - lastTime >= WATCHED_THROTTLE_MS);
-      const changed = lastMinutes === undefined || Math.abs(minutes - lastMinutes) >= 0.1;
-      pendingFlushRef.current = { lessonId: selectedLesson._id, minutes };
+      const changed = lastSec === undefined || Math.abs(seconds - lastSec) >= 3;
+      pendingFlushRef.current = { lessonId: selectedLesson._id, seconds };
       if (throttleOk && changed) {
-        sendWatchedDuration(selectedLesson._id, minutes);
-        lastWatchedSentRef.current = { lessonId: selectedLesson._id, minutes, time: now };
+        sendWatchedDuration(selectedLesson._id, seconds);
+        lastWatchedSentRef.current = { lessonId: selectedLesson._id, seconds, time: now };
       }
     }, WATCHED_POLL_MS);
     return () => clearInterval(intervalId);
@@ -216,9 +223,9 @@ export default function LearningCourse() {
     const lesson = selectedLessonRef.current;
     const video = videoRef.current;
     if (lesson?._id && lesson.videoUrl && video) {
-      const minutes = video.currentTime / 60;
-      if (minutes > 0) await sendWatchedDuration(lesson._id, minutes);
-      lastWatchedSentRef.current = { lessonId: null, minutes: 0, time: 0 };
+      const seconds = video.currentTime;
+      if (seconds > 0) await sendWatchedDuration(lesson._id, seconds);
+      lastWatchedSentRef.current = { lessonId: null, seconds: 0, time: 0 };
     }
     setSelectedLesson(previousLesson);
   }, [previousLesson]);
@@ -228,9 +235,9 @@ export default function LearningCourse() {
     const lesson = selectedLessonRef.current;
     const video = videoRef.current;
     if (lesson?._id && lesson.videoUrl && video) {
-      const minutes = video.currentTime / 60;
-      if (minutes > 0) await sendWatchedDuration(lesson._id, minutes);
-      lastWatchedSentRef.current = { lessonId: null, minutes: 0, time: 0 };
+      const seconds = video.currentTime;
+      if (seconds > 0) await sendWatchedDuration(lesson._id, seconds);
+      lastWatchedSentRef.current = { lessonId: null, seconds: 0, time: 0 };
     }
     setSelectedLesson(nextLesson);
   }, [nextLesson]);
@@ -240,9 +247,9 @@ export default function LearningCourse() {
     const current = selectedLessonRef.current;
     const video = videoRef.current;
     if (current?._id && current.videoUrl && video) {
-      const minutes = video.currentTime / 60;
-      if (minutes > 0) await sendWatchedDuration(current._id, minutes);
-      lastWatchedSentRef.current = { lessonId: null, minutes: 0, time: 0 };
+      const seconds = video.currentTime;
+      if (seconds > 0) await sendWatchedDuration(current._id, seconds);
+      lastWatchedSentRef.current = { lessonId: null, seconds: 0, time: 0 };
     }
     setSelectedLesson(lesson);
   }, []);
@@ -257,8 +264,7 @@ export default function LearningCourse() {
       await fetchLessons();
       if (nextLesson) setSelectedLesson(nextLesson);
     } catch (err) {
-      const msg = err?.response?.data?.error || err?.response?.data?.message || err?.message || 'Failed to mark as complete.';
-      setCompleteError(msg);
+      setCompleteError(getPermissionOrApiMessage(err, 'Failed to mark as complete.'));
     } finally {
       setCompletingId(null);
     }
@@ -315,25 +321,26 @@ export default function LearningCourse() {
           <ChevronLeftIcon className="h-4 w-4" />
           Back to course
         </Link>
-        <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-red-800">
-          <p className="font-semibold text-lg">Could not load course</p>
-          <p className="mt-2 text-sm">{error}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={fetchLessons}
-              className="rounded-xl border border-red-300 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-100 transition-colors"
-            >
-              Try again
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate(`/courses/${courseId}`)}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              Back to course
-            </button>
-          </div>
+        {error.permission ? (
+          <PermissionDeniedBlock
+            message={error.message}
+            onRetry={fetchLessons}
+          />
+        ) : (
+          <FailedLoadBlock
+            title="Could not load course"
+            message={error.message}
+            onRetry={fetchLessons}
+          />
+        )}
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => navigate(`/courses/${courseId}`)}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            Back to course overview
+          </button>
         </div>
       </div>
     );
@@ -368,13 +375,16 @@ export default function LearningCourse() {
   const isCourseComplete = pct >= 100;
   const lessonCount = orderedLessons.length;
   const currentLessonNumber = currentIndex >= 0 ? currentIndex + 1 : null;
-  const formatDuration = (d) => {
-    if (d == null) return null;
-    const n = Number(d);
-    if (Number.isNaN(n)) return null;
-    return n >= 60 ? Math.floor(n / 60) : n;
+  /** Lesson duration from API is in seconds; display whole minutes for UI. */
+  const formatDuration = (seconds) => {
+    if (seconds == null) return null;
+    const n = Number(seconds);
+    if (Number.isNaN(n) || n <= 0) return null;
+    return Math.max(1, Math.ceil(n / 60));
   };
   const durationMinutes = selectedLesson?.duration != null ? formatDuration(selectedLesson.duration) : null;
+  const lessonVideoUrl = (selectedLesson?.videoUrl != null ? String(selectedLesson.videoUrl) : '').trim();
+  const videoPlayback = lessonVideoUrl ? resolveLessonVideoPlayback(lessonVideoUrl) : { type: 'none' };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 relative">
@@ -383,9 +393,9 @@ export default function LearningCourse() {
         className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-64 w-[44rem] -translate-x-1/2 rounded-[3rem] bg-gradient-to-b from-indigo-500/10 via-transparent to-transparent blur-2xl"
       />
       <PageHero
-        variant="compact"
-        align="left"
+        variant="large"
         overlayVariant="indigo"
+        className="mb-6 rounded-none shadow-none"
         title="Learning"
         subtitle="Watch lessons, mark complete, and track your progress."
         breadcrumb={[
@@ -393,7 +403,6 @@ export default function LearningCourse() {
           { label: data.course?.title ?? 'Course', to: `/courses/${courseId}` },
           { label: 'Learning' },
         ]}
-        className="mb-6"
       />
 
       {/* Course completed banner */}
@@ -405,7 +414,7 @@ export default function LearningCourse() {
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-xl font-bold text-slate-900">Course completed!</h2>
-              <p className="mt-1 text-sm text-slate-600">You've finished all lessons. Take the quiz to validate your knowledge, then get your certificate.</p>
+              <p className="mt-1 text-sm text-slate-600">You've completed all lessons—your certificate is available. Take the optional quiz to reinforce what you learned.</p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <button
@@ -431,7 +440,7 @@ export default function LearningCourse() {
       {/* Dashboard overview */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
         {/* Progress */}
-        <div className="rounded-2xl border border-slate-200 bg-white/80 backdrop-blur p-6 shadow-sm">
+        <div className="stat-tile">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Progress</p>
@@ -462,7 +471,7 @@ export default function LearningCourse() {
         </div>
 
         {/* Next up */}
-        <div className="rounded-2xl border border-slate-200 bg-white/80 backdrop-blur p-6 shadow-sm">
+        <div className="stat-tile">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Next up</p>
@@ -497,7 +506,7 @@ export default function LearningCourse() {
         </div>
 
         {/* Assessments */}
-        <div className="rounded-2xl border border-slate-200 bg-white/80 backdrop-blur p-6 shadow-sm">
+        <div className="stat-tile">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assess & certify</p>
           <p className="mt-2 text-sm text-slate-700">
             {isCourseComplete
@@ -598,15 +607,26 @@ export default function LearningCourse() {
                 className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.35),transparent_55%)]"
               />
 
-              {selectedLesson?.videoUrl ? (
-                <video
-                  ref={videoRef}
-                  key={selectedLesson._id}
-                  src={selectedLesson.videoUrl}
-                  controls
-                  className="relative w-full h-full object-contain"
-                  poster={selectedLesson.thumbnail}
-                />
+              {lessonVideoUrl && videoPlayback.type !== 'none' ? (
+                videoPlayback.type === 'iframe' ? (
+                  <iframe
+                    key={selectedLesson._id}
+                    title={selectedLesson.title ? `Video: ${selectedLesson.title}` : 'Lesson video'}
+                    src={videoPlayback.embedSrc}
+                    className="relative z-[1] h-full w-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video
+                    ref={videoRef}
+                    key={selectedLesson._id}
+                    src={videoPlayback.src}
+                    controls
+                    className="relative z-[1] h-full w-full object-contain"
+                    poster={selectedLesson.thumbnail}
+                  />
+                )
               ) : (
                 <div className="relative flex h-full w-full items-center justify-center px-6 text-center">
                   <div className="max-w-md">
@@ -731,6 +751,15 @@ export default function LearningCourse() {
               </div>
 
               <div className="mt-5 grid gap-2">
+                <Link
+                  to={`/learning/${courseId}/discussion`}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
+                >
+                  <svg className="h-5 w-5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  Course discussion
+                </Link>
                 <button
                   type="button"
                   onClick={() => navigate(`/learning/${courseId}/quiz`)}

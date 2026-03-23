@@ -29,6 +29,24 @@ const userSchema = new mongoose.Schema(
     avatar: {
       type: String,
       default: null,
+      maxlength: [2048, 'Avatar URL is too long'],
+    },
+    bio: {
+      type: String,
+      default: '',
+      maxlength: [2000, 'Bio must be at most 2000 characters'],
+    },
+    phone: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [40, 'Phone must be at most 40 characters'],
+    },
+    location: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [120, 'Location must be at most 120 characters'],
     },
     isActive: {
       type: Boolean,

@@ -43,7 +43,7 @@ exports.getLessonsByCourse = async (req, res) => {
     // Get lesson progress for all lessons in course
     const sectionLessons = await Promise.all(
       sections.map(async (section) => {
-        const lessons = await Lesson.find({ section: section._id }).sort({ order: 1 });
+        const lessons = await Lesson.find({ section: section._id, isPublished: true }).sort({ order: 1 });
 
         // Get progress for each lesson
         const lessonsWithProgress = await Promise.all(
@@ -130,7 +130,10 @@ exports.getLessonDetails = async (req, res) => {
       return res.status(404).json({ error: 'Lesson not found' });
     }
 
-    // Check if student is enrolled in the course
+    if (!lesson.isPublished) {
+      return res.status(404).json({ error: 'Lesson not found' });
+    }
+
     const enrollment = await Enrollment.findOne({
       user: userId,
       course: lesson.section.course._id
@@ -140,7 +143,6 @@ exports.getLessonDetails = async (req, res) => {
       return res.status(403).json({ error: 'You are not enrolled in this course' });
     }
 
-    // Get student's progress on this lesson
     let progress = await LessonProgress.findOne({ user: userId, lesson: lessonId });
 
     // Create progress record if it doesn't exist
@@ -227,7 +229,10 @@ exports.markLessonCompleted = async (req, res) => {
       return res.status(404).json({ error: 'Lesson not found' });
     }
 
-    // Check if student is enrolled
+    if (!lesson.isPublished) {
+      return res.status(404).json({ error: 'Lesson not found' });
+    }
+
     const enrollment = await Enrollment.findOne({
       user: userId,
       course: lesson.section.course._id
@@ -237,7 +242,6 @@ exports.markLessonCompleted = async (req, res) => {
       return res.status(403).json({ error: 'You are not enrolled in this course' });
     }
 
-    // Find or create lesson progress
     let progress = await LessonProgress.findOne({ user: userId, lesson: lessonId });
 
     if (!progress) {
@@ -247,13 +251,13 @@ exports.markLessonCompleted = async (req, res) => {
       });
     }
 
-    // Update progress
     progress.completed = true;
     progress.completedAt = new Date();
     progress.lastWatchedAt = new Date();
     
     if (watchedDuration !== undefined) {
-      progress.watchedDuration = Math.min(watchedDuration, lesson.duration || 999);
+      const cap = lesson.duration != null && lesson.duration > 0 ? lesson.duration : Number.MAX_SAFE_INTEGER;
+      progress.watchedDuration = Math.min(watchedDuration, cap);
     } else {
       progress.watchedDuration = lesson.duration || 0;
     }
@@ -264,7 +268,8 @@ exports.markLessonCompleted = async (req, res) => {
     const allLessonsInCourse = await Lesson.find({
       section: {
         $in: await Section.find({ course: lesson.section.course._id }).select('_id')
-      }
+      },
+      isPublished: true
     });
 
     const completedCount = await LessonProgress.countDocuments({
@@ -327,16 +332,15 @@ exports.markLessonCompleted = async (req, res) => {
   }
 };
 
-// Update watched duration (keep-alive for video playback)
+// Update watched duration (keep-alive for video playback). watchedDuration is in seconds (HTML5 video currentTime).
 exports.updateWatchedDuration = async (req, res) => {
   try {
     const { lessonId } = req.params;
     const { watchedDuration } = req.body;
     const userId = req.user.id;
 
-    // Validate input
     if (watchedDuration === undefined || watchedDuration < 0) {
-      return res.status(400).json({ error: 'Please provide valid watchedDuration' });
+      return res.status(400).json({ error: 'Please provide valid watchedDuration (seconds, >= 0)' });
     }
 
     // Get lesson
@@ -349,7 +353,10 @@ exports.updateWatchedDuration = async (req, res) => {
       return res.status(404).json({ error: 'Lesson not found' });
     }
 
-    // Check enrollment
+    if (!lesson.isPublished) {
+      return res.status(404).json({ error: 'Lesson not found' });
+    }
+
     const enrollment = await Enrollment.findOne({
       user: userId,
       course: lesson.section.course._id
@@ -359,18 +366,18 @@ exports.updateWatchedDuration = async (req, res) => {
       return res.status(403).json({ error: 'You are not enrolled in this course' });
     }
 
-    // Find or create progress
     let progress = await LessonProgress.findOne({ user: userId, lesson: lessonId });
 
+    const cap = lesson.duration != null && lesson.duration > 0 ? lesson.duration : Number.MAX_SAFE_INTEGER;
     if (!progress) {
       progress = new LessonProgress({
         user: userId,
         lesson: lessonId,
-        watchedDuration: Math.min(watchedDuration, lesson.duration || 999),
+        watchedDuration: Math.min(watchedDuration, cap),
         lastWatchedAt: new Date()
       });
     } else {
-      progress.watchedDuration = Math.min(watchedDuration, lesson.duration || 999);
+      progress.watchedDuration = Math.min(watchedDuration, cap);
       progress.lastWatchedAt = new Date();
     }
 
@@ -439,7 +446,7 @@ exports.getCompletedLessons = async (req, res) => {
 
     // Get all lessons in course
     const sections = await Section.find({ course: courseId }).select('_id');
-    const lessons = await Lesson.find({ section: { $in: sections.map(s => s._id) } });
+    const lessons = await Lesson.find({ section: { $in: sections.map(s => s._id) }, isPublished: true });
 
     // Get completed lessons
     const completedLessons = await LessonProgress.find({

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="450" y="55" text-anchor="middle" font-family="Arial" font-size="32" font-weight="bold">Architecture Globale</text>
+
+  <rect x="250" y="110" width="400" height="110" fill="#f8f8f8" stroke="#111" stroke-width="3" rx="8"/>
+  <text x="450" y="175" text-anchor="middle" font-family="Arial" font-size="34">React SPA</text>
+
+  <line x1="450" y1="220" x2="450" y2="285" stroke="#111" stroke-width="3"/>
+  <polygon points="450,305 438,285 462,285" fill="#111"/>
+
+  <rect x="250" y="305" width="400" height="110" fill="#f8f8f8" stroke="#111" stroke-width="3" rx="8"/>
+  <text x="450" y="370" text-anchor="middle" font-family="Arial" font-size="34">Node/Express API</text>
+
+  <line x1="450" y1="415" x2="450" y2="480" stroke="#111" stroke-width="3"/>
+  <polygon points="450,500 438,480 462,480" fill="#111"/>
+
+  <rect x="250" y="500" width="400" height="110" fill="#f8f8f8" stroke="#111" stroke-width="3" rx="8"/>
+  <text x="450" y="565" text-anchor="middle" font-family="Arial" font-size="34">MongoDB</text>
+</svg>

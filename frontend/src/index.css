@@ -2,15 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-slate-50 text-slate-900;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+
+  .app-body {
+    @apply min-h-screen bg-slate-50 text-slate-900 antialiased;
+    font-family: theme('fontFamily.sans');
+    /* brand-500 / sky-500 orbs — keep in sync with tailwind `brand` & secondary accent */
+    background-image:
+      radial-gradient(ellipse 100% 60% at 50% -12%, rgb(99 102 241 / 0.07), transparent 55%),
+      radial-gradient(ellipse 80% 50% at 100% 0%, rgb(14 165 233 / 0.04), transparent 45%);
+    background-attachment: fixed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  ::selection {
+    /* theme() avoids @apply issues with ::selection + JIT (bg-brand-* “does not exist”) */
+    background-color: theme('colors.brand.100');
+    color: theme('colors.brand.950');
+  }
 }
 
-/* Consistent UI polish: transitions and interactive elements */
+/* Shared UI: transitions and interactive affordances */
 @layer utilities {
   .transition-ui {
     @apply transition-all duration-200 ease-out;
+  }
+
+  .focus-ring {
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+  }
+}
+
+/* Home — infinite horizontal category marquee (duplicate list in DOM for seamless loop) */
+@keyframes home-categories-scroll-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -26,16 +63,245 @@ body {
   }
 }
 .animate-toast-in {
-  animation: toast-in 0.2s ease-out forwards;
+  animation: toast-in 0.22s ease-out forwards;
 }
 
-/* Card hover: subtle shadow and smooth transition (use with rounded-xl border bg-white) */
 @layer components {
-  .card-hover {
-    @apply transition-shadow duration-200 hover:shadow-md;
+  /* Typography — page structure */
+  .page-section {
+    @apply space-y-8 sm:space-y-10;
   }
+
+  .section-kicker {
+    @apply text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.18em] text-brand-600/90 sm:text-xs sm:leading-tight;
+  }
+
+  /** In-page section titles (dashboards, settings) — pairs with section-kicker / section-title */
+  .section-heading {
+    @apply text-lg font-semibold tracking-tight text-slate-900;
+  }
+
+  .section-title {
+    @apply text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl;
+  }
+
+  .section-subtitle {
+    @apply mt-1.5 text-sm leading-relaxed text-slate-600 sm:text-base;
+  }
+
+  .page-bleed {
+    @apply -mx-4 sm:-mx-6;
+  }
+
+  /* Links */
+  .link-muted {
+    @apply text-sm font-medium text-slate-600 transition-colors duration-200 hover:text-brand-600;
+  }
+
+  .link-primary {
+    @apply font-medium text-brand-600 transition-colors duration-200 hover:text-brand-700;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55;
+  }
+
+  .btn-sm {
+    @apply rounded-lg px-3 py-2 text-xs font-semibold;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+  }
+
+  .btn-secondary {
+    @apply btn border border-slate-200/90 bg-white text-slate-800 shadow-soft hover:border-slate-300 hover:bg-slate-50;
+  }
+
+  .btn-ghost {
+    @apply btn border border-transparent bg-transparent text-slate-700 hover:bg-slate-100/80;
+  }
+
+  .btn-danger {
+    @apply btn bg-red-600 text-white shadow-sm hover:bg-red-700;
+  }
+
+  .btn-dark {
+    @apply btn bg-slate-900 text-white shadow-sm hover:bg-slate-800;
+  }
+
+  /* Form controls */
+  .form-label {
+    @apply block text-xs font-medium text-slate-600;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-inset transition-all duration-200 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
+  }
+
+  .select-field {
+    @apply input-field cursor-pointer pr-10;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.65rem center;
+    background-repeat: no-repeat;
+    background-size: 1.15rem 1.15rem;
+  }
+
+  .textarea-field {
+    @apply input-field min-h-[5.5rem] resize-y py-3;
+  }
+
+  .form-error {
+    @apply rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-700;
+  }
+
+  /* Surfaces & cards */
+  .surface-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft;
+  }
+
+  .surface-elevated {
+    @apply rounded-2xl border border-slate-200/70 bg-white shadow-card;
+  }
+
+  .surface-muted {
+    @apply rounded-2xl border border-slate-200/70 bg-slate-50/90;
+  }
+
+  .surface-interactive {
+    @apply surface-card transition-all duration-200 ease-out hover:-translate-y-px hover:border-brand-200/70 hover:shadow-card-hover;
+  }
+
+  .surface-panel {
+    @apply rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-soft backdrop-blur-sm sm:p-5;
+  }
+
+  .stat-tile {
+    @apply surface-elevated p-6 backdrop-blur-sm transition-shadow duration-200 hover:shadow-card;
+  }
+
+  /* Badges & pills */
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+  .badge-neutral {
+    @apply badge bg-slate-100 text-slate-700 ring-1 ring-slate-200/80;
+  }
+
+  .badge-primary {
+    @apply badge bg-brand-50 text-brand-800 ring-1 ring-brand-100;
+  }
+
+  /** Role pills — use instead of ad-hoc violet/indigo/slate in tables and profile */
+  .badge-role-admin {
+    @apply badge bg-violet-100 text-violet-800 ring-1 ring-violet-200/80;
+  }
+
+  .badge-role-instructor {
+    @apply badge-primary;
+  }
+
+  .badge-role-student {
+    @apply badge-neutral;
+  }
+
+  .badge-published {
+    @apply badge bg-emerald-500 text-white ring-0;
+  }
+
+  .badge-draft {
+    @apply badge bg-amber-500 text-white ring-0;
+  }
+
+  .badge-success {
+    @apply badge bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100;
+  }
+
+  .badge-warning {
+    @apply badge bg-amber-50 text-amber-900 ring-1 ring-amber-100;
+  }
+
+  /* Alerts */
+  .alert-error {
+    @apply rounded-2xl border border-red-100 bg-red-50/95 p-4 text-sm text-red-900 shadow-soft;
+  }
+
+  .alert-warning {
+    @apply rounded-2xl border border-amber-100 bg-amber-50/95 p-4 text-sm text-amber-950 shadow-soft;
+  }
+
+  .alert-info {
+    @apply rounded-2xl border border-slate-200/90 bg-white p-4 text-sm text-slate-800 shadow-soft;
+  }
+
+  /* Empty & loading states */
+  .state-loading {
+    @apply flex min-h-[120px] items-center justify-center rounded-2xl border border-dashed border-slate-200/90 bg-slate-50/80 text-sm text-slate-500;
+  }
+
+  .empty-state {
+    @apply surface-elevated px-8 py-12 text-center;
+  }
+
+  .empty-state-icon {
+    @apply mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 ring-1 ring-slate-200/80;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-slate-200/80;
+  }
+
+  /** Full-width row, duplicated children; animate -50% for seamless loop. Pause on hover / focus-within. */
+  .home-categories-marquee-track {
+    display: flex;
+    width: max-content;
+    gap: 0.75rem;
+    will-change: transform;
+    animation: home-categories-scroll-left 25s linear infinite;
+  }
+
+  @media (min-width: 640px) {
+    .home-categories-marquee-track {
+      gap: 1rem;
+    }
+  }
+
+  .home-categories-marquee-track:hover,
+  .home-categories-marquee-track:focus-within {
+    animation-play-state: paused;
+  }
+
+  /* Filter / toolbar strip */
+  .filter-bar {
+    @apply flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-soft backdrop-blur-sm sm:gap-4 sm:p-4;
+  }
+
+  .filter-bar label {
+    @apply text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+
+  /* Auth card (login/register) */
+  .auth-card {
+    @apply surface-elevated mx-auto max-w-md space-y-6 p-7 transition-shadow duration-300 hover:shadow-card;
+  }
+
+  /* Dashboard sidebar (light) */
+  .dash-nav-link {
+    @apply flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900;
+  }
+
+  .dash-nav-link-active {
+    @apply dash-nav-link bg-brand-50 text-brand-900 ring-1 ring-brand-100/80;
+  }
+
+  /* Legacy aliases — prefer surface-interactive / btn-* utilities */
+  .card-hover {
+    @apply transition-shadow duration-200 hover:shadow-card;
+  }
+
   .btn-hover {
     @apply transition-colors duration-200;
   }
 }
-

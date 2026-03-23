@@ -47,11 +47,13 @@ function ToastContainer({ toasts, onDismiss }) {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto rounded-xl border shadow-lg px-4 py-3 flex items-start gap-3 animate-toast-in"
-          style={{
-            backgroundColor: t.type === 'error' ? '#fef2f2' : t.type === 'success' ? '#f0fdf4' : '#f8fafc',
-            borderColor: t.type === 'error' ? '#fecaca' : t.type === 'success' ? '#bbf7d0' : '#e2e8f0',
-          }}
+          className={`pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-card animate-toast-in ${
+            t.type === 'error'
+              ? 'border-red-100 bg-red-50/95'
+              : t.type === 'success'
+                ? 'border-emerald-100 bg-emerald-50/95'
+                : 'border-slate-200/90 bg-white'
+          }`}
         >
           {t.type === 'success' && (
             <svg className="h-5 w-5 shrink-0 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
@@ -63,13 +65,17 @@ function ToastContainer({ toasts, onDismiss }) {
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
             </svg>
           )}
-          <p className={`text-sm font-medium flex-1 ${t.type === 'error' ? 'text-red-800' : t.type === 'success' ? 'text-emerald-800' : 'text-slate-800'}`}>
+          <p
+            className={`flex-1 text-sm font-medium leading-snug ${
+              t.type === 'error' ? 'text-red-900' : t.type === 'success' ? 'text-emerald-900' : 'text-slate-800'
+            }`}
+          >
             {t.message}
           </p>
           <button
             type="button"
             onClick={() => onDismiss(t.id)}
-            className="shrink-0 rounded p-1 hover:bg-black/5 text-slate-500 hover:text-slate-700 transition-colors"
+            className="shrink-0 rounded-lg p-1 text-slate-500 transition-colors hover:bg-slate-900/5 hover:text-slate-800"
             aria-label="Dismiss"
           >
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
