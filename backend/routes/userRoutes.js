@@ -7,6 +7,7 @@ const {
   updateUserProfile,
   changePassword,
   getAllUsers,
+  getRevenueSummary,
   updateUserRole,
 } = require('../controllers/userController');
 
@@ -21,6 +22,7 @@ router.put('/profile/password', authenticateToken, changePassword);
 
 // Get all users (admin only)
 router.get('/', authenticateToken, authorizeRole('admin'), getAllUsers);
+router.get('/revenue-summary', authenticateToken, getRevenueSummary);
 
 // Update user role (admin only)
 router.put('/:id/role', authenticateToken, authorizeRole('admin'), updateUserRole);

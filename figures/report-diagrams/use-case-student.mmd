@@ -1,0 +1,27 @@
+flowchart LR
+  Student[Student]
+
+  subgraph LMS[SGF LMS Platform]
+    direction TB
+    subgraph U1[Learning]
+      UC1((Manage Profile))
+      UC2((Enroll in Course))
+      UC3((Access Learning Content))
+      UC4((Take Quiz))
+      UC5((Download Certificate))
+      UC6((Submit Review))
+    end
+    subgraph U2[Communication]
+      UC7((Send / Read Messages))
+      UC8((Submit Contact Request))
+    end
+  end
+
+  Student --- UC1
+  Student --- UC2
+  Student --- UC3
+  Student --- UC4
+  Student --- UC5
+  Student --- UC6
+  Student --- UC7
+  Student --- UC8

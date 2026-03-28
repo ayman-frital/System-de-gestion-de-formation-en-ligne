@@ -5,6 +5,7 @@ import CourseThumbnail from '../components/CourseThumbnail.jsx';
 import PageHero from '../components/PageHero.jsx';
 import { DashboardLoadError } from '../components/RequestErrorAlert.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { StudentAchievementBadges } from '../components/profile/profileShared.jsx';
 import { getPermissionOrApiMessage, normalizeLoadError } from '../utils/apiErrors.js';
 
 function formatDate(dateStr) {
@@ -32,8 +33,10 @@ export default function StudentDashboard() {
   const [certificates, setCertificates] = useState([]);
   const [loadingEnrollments, setLoadingEnrollments] = useState(true);
   const [loadingCertificates, setLoadingCertificates] = useState(true);
+  const [loadingStats, setLoadingStats] = useState(true);
   const [errorEnrollments, setErrorEnrollments] = useState(null);
   const [errorCertificates, setErrorCertificates] = useState(null);
+  const [stats, setStats] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
   const [downloadErrorId, setDownloadErrorId] = useState(null);
 
@@ -65,10 +68,23 @@ export default function StudentDashboard() {
     }
   }, []);
 
+  const fetchProfileStats = useCallback(async () => {
+    setLoadingStats(true);
+    try {
+      const res = await api.get('/api/users/profile');
+      setStats(res.data?.stats ?? null);
+    } catch {
+      setStats(null);
+    } finally {
+      setLoadingStats(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchEnrollments();
     fetchCertificates();
-  }, [fetchEnrollments, fetchCertificates]);
+    fetchProfileStats();
+  }, [fetchEnrollments, fetchCertificates, fetchProfileStats]);
 
   const handleDownloadCertificate = async (courseId, courseTitle) => {
     if (!courseId || downloadingId) return;
@@ -92,17 +108,18 @@ export default function StudentDashboard() {
   const otherEnrollments = resumeEnrollment ? enrollments.slice(1) : enrollments;
 
   return (
-    <div className="space-y-8">
+    <div className="page-section space-y-6">
       <PageHero
-        variant="large"
+        variant="compact"
         overlayVariant="indigo"
-        className="rounded-none shadow-none"
+        align="left"
+        className="rounded-3xl shadow-none"
         title="My learning"
         subtitle="Continue your courses and access certificates."
       />
 
       {resumeEnrollment && !loadingEnrollments && (
-        <section>
+        <section className="section-block">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
             Resume where you left off
           </h3>
@@ -116,7 +133,7 @@ export default function StudentDashboard() {
                 <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
                   <span>Progress: {Math.round(Number(resumeEnrollment.progress) || 0)}%</span>
                   {resumeEnrollment.completed && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Completed</span>
+                    <span className="badge-success">Completed</span>
                   )}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -139,9 +156,11 @@ export default function StudentDashboard() {
         </section>
       )}
 
+      {!loadingStats && stats ? <StudentAchievementBadges stats={stats} /> : null}
+
       {/* Enrolled courses */}
-      <section>
-        <h3 className="mb-4 text-lg font-semibold tracking-tight text-slate-900">
+      <section className="section-block">
+        <h3 className="section-heading">
           {resumeEnrollment ? 'All my courses' : 'My courses'}
         </h3>
         {loadingEnrollments ? (
@@ -177,7 +196,7 @@ export default function StudentDashboard() {
                   <div className="aspect-video bg-slate-200 relative">
                     <CourseThumbnail course={course} imgClassName="h-full w-full object-cover" />
                     {completed && (
-                      <span className="absolute top-2 right-2 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-medium text-white">
+                      <span className="badge-published absolute top-2 right-2">
                         Completed
                       </span>
                     )}
@@ -210,8 +229,8 @@ export default function StudentDashboard() {
       </section>
 
       {/* Certificates */}
-      <section>
-        <h3 className="mb-4 text-lg font-semibold tracking-tight text-slate-900">My certificates</h3>
+      <section className="section-block">
+        <h3 className="section-heading">My certificates</h3>
         {loadingCertificates ? (
           <div className="state-loading min-h-[100px]">
             <p>Loading certificates…</p>

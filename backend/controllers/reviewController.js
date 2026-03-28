@@ -1,6 +1,7 @@
 const Review = require('../models/Review');
 const Course = require('../models/Course');
 const Enrollment = require('../models/Enrollment');
+const { hasPaidAccess, getAccessDeniedMessage } = require('../utils/enrollmentAccess');
 
 // Create or update review (students who are/were enrolled can review)
 exports.createOrUpdateReview = async (req, res) => {
@@ -20,8 +21,8 @@ exports.createOrUpdateReview = async (req, res) => {
 
     // Allow review if user is or was enrolled (optional: could require completion)
     const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You must be enrolled in this course to leave a review' });
+    if (!hasPaidAccess(enrollment, course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(course) });
     }
 
     const review = await Review.findOneAndUpdate(

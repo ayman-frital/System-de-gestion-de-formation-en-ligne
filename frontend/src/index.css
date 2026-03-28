@@ -10,10 +10,11 @@
   .app-body {
     @apply min-h-screen bg-slate-50 text-slate-900 antialiased;
     font-family: theme('fontFamily.sans');
-    /* brand-500 / sky-500 orbs — keep in sync with tailwind `brand` & secondary accent */
+    /* Cleaner, softer global canvas */
     background-image:
-      radial-gradient(ellipse 100% 60% at 50% -12%, rgb(99 102 241 / 0.07), transparent 55%),
-      radial-gradient(ellipse 80% 50% at 100% 0%, rgb(14 165 233 / 0.04), transparent 45%);
+      radial-gradient(ellipse 90% 55% at 50% -12%, rgb(99 102 241 / 0.08), transparent 58%),
+      radial-gradient(ellipse 75% 45% at 100% 0%, rgb(14 165 233 / 0.035), transparent 50%),
+      linear-gradient(to bottom, rgb(248 250 252), rgb(250 251 255));
     background-attachment: fixed;
   }
 
@@ -67,9 +68,26 @@
 }
 
 @layer components {
+  /* Shared page shell */
+  .page-shell {
+    @apply mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-11 lg:py-12;
+  }
+
   /* Typography — page structure */
   .page-section {
-    @apply space-y-8 sm:space-y-10;
+    @apply space-y-7 sm:space-y-9;
+  }
+
+  .section-block {
+    @apply space-y-4;
+  }
+
+  .card-title {
+    @apply text-base font-semibold tracking-tight text-slate-900;
+  }
+
+  .card-description {
+    @apply mt-1 text-sm text-slate-600;
   }
 
   .section-kicker {
@@ -78,11 +96,11 @@
 
   /** In-page section titles (dashboards, settings) — pairs with section-kicker / section-title */
   .section-heading {
-    @apply text-lg font-semibold tracking-tight text-slate-900;
+    @apply text-lg font-semibold tracking-tight text-slate-900 sm:text-xl;
   }
 
   .section-title {
-    @apply text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl;
+    @apply text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl lg:text-[2.05rem];
   }
 
   .section-subtitle {
@@ -104,19 +122,23 @@
 
   /* Buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55;
   }
 
   .btn-sm {
-    @apply rounded-lg px-3 py-2 text-xs font-semibold;
+    @apply min-h-8 rounded-xl px-3 py-1.5 text-xs font-semibold;
+  }
+
+  .btn svg {
+    @apply h-4 w-4 shrink-0;
   }
 
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+    @apply btn bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:-translate-y-px hover:bg-brand-700 active:translate-y-0 active:bg-brand-800;
   }
 
   .btn-secondary {
-    @apply btn border border-slate-200/90 bg-white text-slate-800 shadow-soft hover:border-slate-300 hover:bg-slate-50;
+    @apply btn border border-slate-200/90 bg-white text-slate-800 shadow-soft hover:-translate-y-px hover:border-slate-300 hover:bg-slate-50;
   }
 
   .btn-ghost {
@@ -137,7 +159,7 @@
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-inset transition-all duration-200 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
+    @apply w-full rounded-2xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-inset transition-all duration-200 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
   }
 
   .select-field {
@@ -158,27 +180,27 @@
 
   /* Surfaces & cards */
   .surface-card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft;
+    @apply rounded-3xl border border-slate-200/80 bg-white/95 shadow-soft backdrop-blur-sm;
   }
 
   .surface-elevated {
-    @apply rounded-2xl border border-slate-200/70 bg-white shadow-card;
+    @apply rounded-3xl border border-slate-200/70 bg-white shadow-card;
   }
 
   .surface-muted {
-    @apply rounded-2xl border border-slate-200/70 bg-slate-50/90;
+    @apply rounded-3xl border border-slate-200/70 bg-slate-50/90;
   }
 
   .surface-interactive {
-    @apply surface-card transition-all duration-200 ease-out hover:-translate-y-px hover:border-brand-200/70 hover:shadow-card-hover;
+    @apply surface-card transition-all duration-200 ease-out hover:-translate-y-px hover:border-brand-200/70 hover:shadow-card-hover hover:ring-1 hover:ring-brand-100/60;
   }
 
   .surface-panel {
-    @apply rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-soft backdrop-blur-sm sm:p-5;
+    @apply rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-soft backdrop-blur-sm sm:p-5;
   }
 
   .stat-tile {
-    @apply surface-elevated p-6 backdrop-blur-sm transition-shadow duration-200 hover:shadow-card;
+    @apply surface-elevated p-6 backdrop-blur-sm transition-all duration-200 hover:-translate-y-px hover:shadow-card-hover;
   }
 
   /* Badges & pills */
@@ -289,11 +311,40 @@
 
   /* Dashboard sidebar (light) */
   .dash-nav-link {
-    @apply flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900;
+    @apply flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900;
   }
 
   .dash-nav-link-active {
-    @apply dash-nav-link bg-brand-50 text-brand-900 ring-1 ring-brand-100/80;
+    @apply dash-nav-link bg-brand-50 text-brand-900 ring-1 ring-brand-100/80 shadow-sm;
+  }
+
+  /* Table primitives */
+  .table-shell {
+    @apply surface-card overflow-hidden p-0;
+  }
+
+  .table-scroll {
+    @apply overflow-x-auto;
+  }
+
+  .table-base {
+    @apply min-w-full divide-y divide-slate-200 text-left text-sm [font-variant-numeric:tabular-nums];
+  }
+
+  .table-head {
+    @apply sticky top-0 z-10 bg-slate-50/95;
+  }
+
+  .table-th {
+    @apply whitespace-nowrap px-4 py-3 font-medium text-slate-700;
+  }
+
+  .table-td {
+    @apply px-4 py-3 align-middle text-slate-700;
+  }
+
+  .table-row-hover {
+    @apply hover:bg-slate-50/80;
   }
 
   /* Legacy aliases — prefer surface-interactive / btn-* utilities */

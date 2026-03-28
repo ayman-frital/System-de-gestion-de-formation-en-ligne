@@ -70,6 +70,11 @@ export default function Login() {
           try {
             sessionStorage.removeItem(PENDING_ENROLL_KEY);
           } catch (_) {}
+          if (err?.response?.status === 402) {
+            toast.info('This course requires payment. Please complete checkout to continue.');
+            navigate(from, { replace: true });
+            return;
+          }
           toast.error(getPermissionOrApiMessage(err, 'Enrollment failed'));
           navigate(from, { replace: true });
           return;

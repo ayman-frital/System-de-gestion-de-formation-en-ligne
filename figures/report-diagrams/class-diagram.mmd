@@ -1,0 +1,106 @@
+classDiagram
+  direction LR
+
+  %% Core entities only
+  class User {
+    +id
+    +name
+    +email
+    +role
+  }
+
+  class Category {
+    +id
+    +name
+    +slug
+  }
+
+  class Course {
+    +id
+    +title
+    +instructorId
+    +categoryId
+    +price
+    +isPublished
+  }
+
+  class Section {
+    +id
+    +courseId
+    +title
+    +order
+  }
+  class Lesson {
+    +id
+    +sectionId
+    +title
+    +videoUrl
+    +order
+  }
+
+  class Enrollment {
+    +id
+    +userId
+    +courseId
+    +progress
+    +paymentStatus
+  }
+
+  class Certificate {
+    +id
+    +userId
+    +courseId
+    +issuedAt
+  }
+  class Review {
+    +id
+    +userId
+    +courseId
+    +rating
+  }
+
+  class Quiz {
+    +id
+    +courseId
+    +title
+  }
+
+  class QuizAttempt {
+    +id
+    +userId
+    +quizId
+    +score
+    +passed
+  }
+
+  class Message {
+    +id
+    +senderId
+    +recipientId
+    +content
+  }
+
+  User "1" --> "*" Course : instructs
+  Category "1" --> "*" Course : organizes
+  Course "1" --> "*" Section : has
+  Section "1" --> "*" Lesson : has
+
+  User "1" --> "*" Enrollment : owns
+  Course "1" --> "*" Enrollment : includes
+  User "1" --> "*" Certificate : receives
+  Course "1" --> "*" Certificate : awards
+  User "1" --> "*" Review : writes
+  Course "1" --> "*" Review : receives
+
+  Course "1" --> "1" Quiz : has
+  User "1" --> "*" QuizAttempt : submits
+  Quiz "1" --> "*" QuizAttempt : records
+
+  User "1" --> "*" Message : sends/receives
+
+  %% Soft links for compact balanced rendering
+  User .. Enrollment
+  User .. Message
+  Course .. Enrollment
+  Course .. Quiz
+  Course .. CourseDiscussionThread

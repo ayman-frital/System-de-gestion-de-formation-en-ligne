@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import PageHero from '../components/PageHero.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 /** Hook: true when the element is in view (with threshold). Used for scroll reveal. */
 function useInView(options = {}) {
@@ -167,9 +168,39 @@ const FEATURES = [
 ];
 
 export default function Home() {
+  const { user } = useAuth();
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const prefersReducedMotion = usePrefersReducedMotion();
+  const dashboardPath = user
+    ? (user.role === 'admin'
+      ? '/dashboard/admin'
+      : user.role === 'instructor'
+        ? '/dashboard/instructor'
+        : '/dashboard/student')
+    : '/dashboard/student';
+  const isInstructor = user?.role === 'instructor';
+  const isStudent = user?.role === 'student';
+
+  const ctaTitle = user
+    ? (isInstructor ? 'Ready to manage your teaching workspace?' : 'Ready to continue learning?')
+    : 'Ready to start learning?';
+
+  const ctaDescription = user
+    ? (isInstructor
+      ? 'Open your instructor dashboard to manage courses, lessons, quizzes, and revenue.'
+      : 'Jump back into your dashboard or discover new courses.')
+    : 'Join thousands of learners. Browse our courses and take the first step today.';
+
+  const primaryCta = isInstructor
+    ? { to: '/dashboard/instructor', label: 'Go to instructor dashboard' }
+    : { to: '/courses', label: 'Browse courses' };
+
+  const secondaryCta = user
+    ? (isInstructor
+      ? { to: '/dashboard/instructor/create', label: 'Create a course' }
+      : { to: dashboardPath, label: 'Go to dashboard' })
+    : { to: '/register', label: 'Create an account' };
 
   useEffect(() => {
     let cancelled = false;
@@ -340,23 +371,23 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-br from-brand-50/80 via-white to-slate-50" />
         <div className="relative px-6 py-14 text-center sm:px-10 sm:py-16">
           <h2 id="home-cta-heading" className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Ready to start learning?
+            {ctaTitle}
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-slate-600 text-pretty">
-            Join thousands of learners. Browse our courses and take the first step today.
+            {ctaDescription}
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link
-              to="/courses"
+              to={primaryCta.to}
               className="btn-primary inline-flex gap-2 px-8 py-3.5 text-base shadow-lg shadow-brand-500/20"
             >
-              Browse courses
+              {primaryCta.label}
               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
             </Link>
-            <Link to="/register" className="btn-secondary inline-flex px-8 py-3.5 text-base">
-              Create an account
+            <Link to={secondaryCta.to} className="btn-secondary inline-flex px-8 py-3.5 text-base">
+              {secondaryCta.label}
             </Link>
           </div>
         </div>

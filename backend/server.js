@@ -65,6 +65,7 @@ app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api/subcategories', require('./routes/subcategoryRoutes'));
 app.use('/api/upload', require('./routes/uploadRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
+app.use('/api/contact', require('./routes/contactRoutes'));
 
 // Health Check Route
 app.get('/api/health', (req, res) => {

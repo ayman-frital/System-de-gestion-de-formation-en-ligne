@@ -1,0 +1,28 @@
+flowchart LR
+  subgraph L1[Client Layer]
+    C1["React SPA<br/>React Router<br/>Auth & Toast Context<br/>Axios Client"]
+  end
+
+  subgraph L2[API Gateway]
+    G1["Express Server<br/>CORS<br/>Rate Limiter<br/>JSON Parser<br/>Error Handler"]
+  end
+
+  subgraph L3[Application Layer]
+    A1["Route Modules<br/>Controllers<br/>Auth & Role Middleware<br/>Business Rules"]
+  end
+
+  subgraph L4[Domain and Data Layer]
+    D1["User/Auth<br/>Course/Content<br/>Learning/Progress<br/>Quiz<br/>Messaging/Contact<br/>Catalog/Discussion"]
+  end
+
+  subgraph L5[Infrastructure Layer]
+    I1[(MongoDB)]
+    I2[JWT Service]
+    I3[Uploads Storage]
+    I4[PDF + QR Service]
+  end
+
+  C1 -->|HTTPS JSON| G1 --> A1 --> D1 --> I1
+  A1 --> I2
+  A1 --> I3
+  A1 --> I4

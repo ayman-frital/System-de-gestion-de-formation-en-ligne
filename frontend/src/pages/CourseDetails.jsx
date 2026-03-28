@@ -275,6 +275,115 @@ function ReviewsSection({ courseId, stats, reviews, loading, error }) {
 }
 
 const PENDING_ENROLL_KEY = 'sgf_pending_enroll';
+const PAYMENT_METHOD_OPTIONS = [
+  { id: 'CMI', label: 'CMI' },
+  { id: 'PAYPAL', label: 'PayPal' },
+];
+
+function PaymentModal({
+  open,
+  course,
+  paymentMethod,
+  onPaymentMethodChange,
+  transactionId,
+  onTransactionIdChange,
+  checkoutStarting,
+  checkoutStarted,
+  confirmingPayment,
+  paymentError,
+  onClose,
+  onStartCheckout,
+  onConfirmPayment,
+}) {
+  if (!open || !course) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+        <h2 className="text-xl font-semibold text-slate-900">Complete payment</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          This course is paid. Choose a payment method and confirm your transaction to unlock access.
+        </p>
+        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+          <p className="font-medium text-slate-800">{course.title}</p>
+          <p className="text-slate-600">
+            Amount: <span className="font-semibold">{Number(course.price || 0).toFixed(2)} MAD</span>
+          </p>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <p className="text-sm font-medium text-slate-700">Payment method</p>
+          <div className="grid grid-cols-2 gap-2">
+            {PAYMENT_METHOD_OPTIONS.map((method) => (
+              <button
+                key={method.id}
+                type="button"
+                onClick={() => onPaymentMethodChange(method.id)}
+                className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                  paymentMethod === method.id
+                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {method.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <label htmlFor="payment-transaction-id" className="block text-sm font-medium text-slate-700">
+            Transaction reference
+          </label>
+          <input
+            id="payment-transaction-id"
+            type="text"
+            value={transactionId}
+            onChange={(e) => onTransactionIdChange(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            placeholder="e.g. TXN-123456"
+          />
+          <p className="text-xs text-slate-500">
+            After paying on the gateway page, paste the transaction/reference ID here.
+          </p>
+        </div>
+
+        {paymentError && (
+          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {paymentError}
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            disabled={checkoutStarting || confirmingPayment}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onStartCheckout}
+            disabled={checkoutStarting || confirmingPayment}
+            className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-70"
+          >
+            {checkoutStarting ? 'Starting…' : (checkoutStarted ? 'Restart checkout' : 'Start checkout')}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirmPayment}
+            disabled={checkoutStarting || confirmingPayment || !checkoutStarted}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-70"
+          >
+            {confirmingPayment ? 'Confirming…' : 'Confirm payment'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function CourseDetails() {
   const { id: courseId } = useParams();
@@ -295,6 +404,15 @@ export default function CourseDetails() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(null);
   const [reviewFormError, setReviewFormError] = useState(null);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('CMI');
+  const [transactionId, setTransactionId] = useState('');
+  const [checkoutStarted, setCheckoutStarted] = useState(false);
+  const [checkoutStarting, setCheckoutStarting] = useState(false);
+  const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState(null);
+  const isStudent = user?.role === 'student';
+  const canSeeEnrollmentActions = !user || isStudent;
 
   const fetchCourseAndCurriculum = useCallback(async () => {
     if (!courseId) return;
@@ -404,6 +522,19 @@ export default function CourseDetails() {
       navigate('/login', { state: { from: `/courses/${courseId}` } });
       return;
     }
+    if (!isStudent) {
+      toast.error('Only students can enroll in courses.');
+      return;
+    }
+
+    if (Number(course?.price || 0) > 0) {
+      setCheckoutStarted(false);
+      setTransactionId('');
+      setPaymentModalOpen(true);
+      setPaymentError(null);
+      return;
+    }
+
     setEnrolling(true);
     setError(null);
     try {
@@ -417,6 +548,65 @@ export default function CourseDetails() {
       toast.error(msg);
     } finally {
       setEnrolling(false);
+    }
+  };
+
+  const startCheckout = async () => {
+    if (!courseId) return;
+    if (!isStudent) {
+      setPaymentError('Only students can start checkout.');
+      toast.error('Only students can start checkout.');
+      return;
+    }
+    setCheckoutStarting(true);
+    setPaymentError(null);
+    try {
+      const res = await api.post('/api/enrollments/checkout/start', {
+        courseId,
+        paymentMethod,
+      });
+      const checkoutUrl = res.data?.payment?.checkoutUrl;
+      if (checkoutUrl) {
+        window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
+      }
+      setCheckoutStarted(true);
+      toast.info('Checkout started. Complete payment, then confirm with your transaction reference.');
+    } catch (err) {
+      const msg = err.response?.data?.error || err.message || 'Failed to start checkout';
+      setPaymentError(msg);
+      toast.error(msg);
+    } finally {
+      setCheckoutStarting(false);
+    }
+  };
+
+  const confirmPayment = async () => {
+    if (!courseId) return;
+    if (!isStudent) {
+      setPaymentError('Only students can confirm payment.');
+      toast.error('Only students can confirm payment.');
+      return;
+    }
+    setConfirmingPayment(true);
+    setPaymentError(null);
+    try {
+      await api.post('/api/enrollments/checkout/confirm', {
+        courseId,
+        paymentMethod,
+        transactionId,
+      });
+      setPaymentModalOpen(false);
+      setCheckoutStarted(false);
+      setTransactionId('');
+      setIsEnrolled(true);
+      toast.success('Payment confirmed. Redirecting to your course.');
+      navigate(`/learning/${courseId}`, { replace: true });
+    } catch (err) {
+      const msg = err.response?.data?.error || err.message || 'Failed to confirm payment';
+      setPaymentError(msg);
+      toast.error(msg);
+    } finally {
+      setConfirmingPayment(false);
     }
   };
 
@@ -544,7 +734,7 @@ export default function CourseDetails() {
                       Discussion
                     </Link>
                   </div>
-                ) : (
+                ) : canSeeEnrollmentActions ? (
                   <button
                     type="button"
                     onClick={handleEnroll}
@@ -561,14 +751,14 @@ export default function CourseDetails() {
                       </>
                     ) : (
                       <>
-                        Enroll now
+                        {Number(course?.price || 0) > 0 ? `Buy now (${Number(course?.price || 0).toFixed(2)} MAD)` : 'Enroll now'}
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                         </svg>
                       </>
                     )}
                   </button>
-                )}
+                ) : null}
               </div>
             </div>
           </div>
@@ -604,6 +794,26 @@ export default function CourseDetails() {
           error={reviewsError}
         />
       </article>
+
+      <PaymentModal
+        open={canSeeEnrollmentActions && paymentModalOpen}
+        course={course}
+        paymentMethod={paymentMethod}
+        onPaymentMethodChange={setPaymentMethod}
+        transactionId={transactionId}
+        onTransactionIdChange={setTransactionId}
+        checkoutStarting={checkoutStarting}
+        checkoutStarted={checkoutStarted}
+        confirmingPayment={confirmingPayment}
+        paymentError={paymentError}
+        onClose={() => {
+          if (checkoutStarting || confirmingPayment) return;
+          setPaymentModalOpen(false);
+          setPaymentError(null);
+        }}
+        onStartCheckout={startCheckout}
+        onConfirmPayment={confirmPayment}
+      />
     </div>
   );
 }

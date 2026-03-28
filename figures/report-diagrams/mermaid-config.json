@@ -1,0 +1,23 @@
+{
+  "theme": "neutral",
+  "fontFamily": "Arial",
+  "flowchart": {
+    "curve": "linear",
+    "nodeSpacing": 30,
+    "rankSpacing": 35,
+    "padding": 16,
+    "htmlLabels": false
+  },
+  "class": {
+    "hideEmptyMembersBox": true
+  },
+  "themeVariables": {
+    "primaryColor": "#ffffff",
+    "primaryTextColor": "#111827",
+    "primaryBorderColor": "#374151",
+    "lineColor": "#374151",
+    "secondaryColor": "#f9fafb",
+    "tertiaryColor": "#f3f4f6",
+    "fontSize": "14px"
+  }
+}

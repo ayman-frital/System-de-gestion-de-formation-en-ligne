@@ -7,6 +7,7 @@ import {
   ProfileIdentityHeader,
   ProfileMicroStatsRow,
   ProfilePageShell,
+  StudentAchievementBadges,
   formatJoinedShort,
 } from '../components/profile/profileShared.jsx';
 
@@ -123,6 +124,7 @@ export default function ProfileView() {
           </div>
 
           <ProfileMicroStatsRow role={role} stats={stats} />
+          {role === 'student' ? <StudentAchievementBadges stats={stats} /> : null}
 
           {updatedAt ? (
             <p className="px-1 text-center text-[11px] text-slate-400 sm:text-left">

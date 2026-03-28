@@ -24,6 +24,14 @@ const messageSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    deletedFor: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
+    },
+    deletedForEveryoneAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

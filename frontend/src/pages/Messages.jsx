@@ -68,6 +68,7 @@ export default function Messages() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(null);
+  const [deletingMessageId, setDeletingMessageId] = useState(null);
 
   const [searchQ, setSearchQ] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -135,14 +136,14 @@ export default function Messages() {
   useEffect(() => {
     const t = setInterval(() => {
       fetchConversations();
-      if (peerId) loadThread(peerId);
+      if (peerId && !draft.trim() && !sending) loadThread(peerId);
     }, 15000);
     return () => clearInterval(t);
-  }, [fetchConversations, loadThread, peerId]);
+  }, [fetchConversations, loadThread, peerId, draft, sending]);
 
   useEffect(() => {
     if (!bottomRef.current || !peerId) return;
-    bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current.scrollIntoView({ behavior: 'auto' });
   }, [messages, peerId, loadingThread]);
 
   useEffect(() => {
@@ -193,6 +194,28 @@ export default function Messages() {
       setSendError(msg);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleDeleteMessage = async (messageId, scope) => {
+    if (!messageId || !scope || deletingMessageId) return;
+    const confirmText =
+      scope === 'everyone'
+        ? 'Delete this message for everyone? This cannot be undone.'
+        : 'Delete this message only for you?';
+    if (!window.confirm(confirmText)) return;
+
+    setSendError(null);
+    setDeletingMessageId(messageId);
+    try {
+      await api.delete(`/api/messages/${messageId}`, { data: { scope } });
+      setMessages((prev) => prev.filter((m) => m._id !== messageId));
+      fetchConversations();
+    } catch (err) {
+      const msg = err?.response?.data?.error || 'Could not delete message';
+      setSendError(msg);
+    } finally {
+      setDeletingMessageId(null);
     }
   };
 
@@ -378,6 +401,26 @@ export default function Messages() {
                       >
                         {formatWhen(m.createdAt)}
                       </p>
+                      <div className={`mt-1 flex gap-2 text-[10px] ${m.sentByMe ? '' : 'justify-end'}`}>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMessage(m._id, 'me')}
+                          disabled={deletingMessageId === m._id}
+                          className="underline underline-offset-2 opacity-90 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          Delete for me
+                        </button>
+                        {m.sentByMe && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMessage(m._id, 'everyone')}
+                            disabled={deletingMessageId === m._id}
+                            className="underline underline-offset-2 opacity-90 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            Delete for everyone
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}

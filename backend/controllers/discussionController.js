@@ -2,17 +2,18 @@ const Course = require('../models/Course');
 const Enrollment = require('../models/Enrollment');
 const CourseDiscussionThread = require('../models/CourseDiscussionThread');
 const CourseDiscussionReply = require('../models/CourseDiscussionReply');
+const { hasPaidAccess, getAccessDeniedMessage } = require('../utils/enrollmentAccess');
 
 const AUTHOR_FIELDS = 'name email avatar role';
 
 async function requireEnrolledInCourse(userId, courseId) {
-  const course = await Course.findById(courseId).select('_id title');
+  const course = await Course.findById(courseId).select('_id title price');
   if (!course) {
     return { ok: false, status: 404, message: 'Course not found' };
   }
   const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-  if (!enrollment) {
-    return { ok: false, status: 403, message: 'You are not enrolled in this course' };
+  if (!hasPaidAccess(enrollment, course)) {
+    return { ok: false, status: 403, message: getAccessDeniedMessage(course) };
   }
   return { ok: true, course, enrollment };
 }

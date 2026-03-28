@@ -22,6 +22,10 @@ export default function Navbar({ isHomePage = false }) {
   const dropdownRef = useRef(null);
 
   const isTransparent = isHomePage && !scrolled;
+  const isAdminUser = user?.role === 'admin';
+  const isInstructorUser = user?.role === 'instructor';
+  const isAdminWorkspace = isAdminUser && location.pathname.startsWith('/dashboard/admin');
+  const shouldHideGeneralNav = isAdminWorkspace || isInstructorUser;
 
   useEffect(() => {
     if (!isHomePage) return;
@@ -69,8 +73,8 @@ export default function Navbar({ isHomePage = false }) {
     <header
       className={`sticky top-0 z-50 transition-all duration-300 ${
         isTransparent
-          ? 'border-b border-white/10 bg-slate-950/85 shadow-none backdrop-blur-md'
-          : 'border-b border-slate-200/90 bg-white/90 shadow-nav backdrop-blur-md'
+          ? 'border-b border-white/10 bg-slate-950/[0.82] shadow-none backdrop-blur-md'
+          : 'border-b border-slate-200/90 bg-white/[0.88] shadow-nav backdrop-blur-xl'
       }`}
     >
       <div className="container mx-auto flex items-center justify-between gap-4 px-4 py-3.5 sm:py-4">
@@ -91,7 +95,7 @@ export default function Navbar({ isHomePage = false }) {
           </span>
         </Link>
 
-        <form onSubmit={handleSearchSubmit} className="hidden sm:block flex-1 max-w-md mx-4">
+        <form onSubmit={handleSearchSubmit} className={`hidden sm:block flex-1 max-w-md mx-4 ${shouldHideGeneralNav ? 'invisible pointer-events-none' : ''}`}>
           <div className="relative">
             <span className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${isTransparent ? 'text-white/60' : 'text-slate-400'}`}>
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -110,15 +114,26 @@ export default function Navbar({ isHomePage = false }) {
             />
           </div>
         </form>
-        <nav className="flex items-center gap-6 text-sm font-medium">
-          <NavLink to="/" className={navLinkClass}>
-            Home
-          </NavLink>
-          <NavLink to="/courses" className={navLinkClass}>
-            Courses
-          </NavLink>
+        <nav className="flex items-center gap-5 text-sm font-medium">
+          {!shouldHideGeneralNav && (
+            <>
+              <NavLink to="/" className={navLinkClass}>
+                Home
+              </NavLink>
+              {!isAdminUser && (
+                <>
+                  <NavLink to="/courses" className={navLinkClass}>
+                    Courses
+                  </NavLink>
+                  <NavLink to="/contact-us" className={navLinkClass}>
+                    Contact Us
+                  </NavLink>
+                </>
+              )}
+            </>
+          )}
 
-          {user && (
+          {user && !isAdminWorkspace && (
             <NavLink
               to={user.role === 'admin' ? '/dashboard/admin' : user.role === 'instructor' ? '/dashboard/instructor' : '/dashboard/student'}
               className={navLinkClass}
@@ -191,14 +206,16 @@ export default function Navbar({ isHomePage = false }) {
                   >
                     Dashboard
                   </Link>
-                  <Link
-                    to="/profile"
-                    onClick={() => setDropdownOpen(false)}
-                    className="block px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50"
-                    role="menuitem"
-                  >
-                    Profile
-                  </Link>
+                  {!isAdminUser && (
+                    <Link
+                      to="/profile"
+                      onClick={() => setDropdownOpen(false)}
+                      className="block px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50"
+                      role="menuitem"
+                    >
+                      Profile
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={handleLogout}

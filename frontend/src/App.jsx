@@ -9,6 +9,7 @@ import CategoryPage from './pages/CategoryPage.jsx';
 import SubcategoryPage from './pages/SubcategoryPage.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
+import ContactUs from './pages/ContactUs.jsx';
 import LearningCourse from './pages/LearningCourse.jsx';
 import CourseDiscussion from './pages/CourseDiscussion.jsx';
 import QuizPage from './pages/QuizPage.jsx';
@@ -17,6 +18,9 @@ import StudentDashboard from './dashboards/StudentDashboard.jsx';
 import InstructorDashboard from './dashboards/InstructorDashboard.jsx';
 import AdminDashboard from './dashboards/AdminDashboard.jsx';
 import AdminCategories from './dashboards/AdminCategories.jsx';
+import AdminUsers from './dashboards/AdminUsers.jsx';
+import AdminRevenue from './dashboards/AdminRevenue.jsx';
+import AdminMessages from './dashboards/AdminMessages.jsx';
 import NotFound from './pages/NotFound.jsx';
 import ProfileView from './pages/ProfileView.jsx';
 import ProfileEdit from './pages/ProfileEdit.jsx';
@@ -70,6 +74,7 @@ export default function App() {
         <Route path="/courses/:id" element={<CourseDetails />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/contact-us" element={<ContactUs />} />
         <Route path="/verify/certificate/:certificateId" element={<VerifyCertificatePage />} />
         <Route
           path="/profile"
@@ -175,7 +180,7 @@ export default function App() {
           }
         />
         <Route
-          path="instructor"
+          path="instructor/*"
           element={
             <RoleProtectedRoute roles={['instructor']}>
               <InstructorDashboard />
@@ -195,6 +200,30 @@ export default function App() {
           element={
             <RoleProtectedRoute roles={['admin']}>
               <AdminCategories />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/users"
+          element={
+            <RoleProtectedRoute roles={['admin']}>
+              <AdminUsers />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/revenue"
+          element={
+            <RoleProtectedRoute roles={['admin']}>
+              <AdminRevenue />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/messages"
+          element={
+            <RoleProtectedRoute roles={['admin']}>
+              <AdminMessages />
             </RoleProtectedRoute>
           }
         />

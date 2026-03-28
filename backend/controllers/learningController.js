@@ -7,6 +7,11 @@ const Certificate = require('../models/Certificate');
 const Quiz = require('../models/Quiz');
 const Question = require('../models/Question');
 const QuizAttempt = require('../models/QuizAttempt');
+const { hasPaidAccess, getAccessDeniedMessage } = require('../utils/enrollmentAccess');
+
+function isEnrollmentAccessible(enrollment, course) {
+  return hasPaidAccess(enrollment, course);
+}
 
 // Get all lessons in a course with section structure (for enrolled students)
 exports.getLessonsByCourse = async (req, res) => {
@@ -22,8 +27,8 @@ exports.getLessonsByCourse = async (req, res) => {
 
     // Check if student is enrolled
     const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    if (!isEnrollmentAccessible(enrollment, course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(course) });
     }
 
     // Get all sections and lessons
@@ -139,8 +144,8 @@ exports.getLessonDetails = async (req, res) => {
       course: lesson.section.course._id
     });
 
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    if (!isEnrollmentAccessible(enrollment, lesson.section.course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(lesson.section.course) });
     }
 
     let progress = await LessonProgress.findOne({ user: userId, lesson: lessonId });
@@ -238,8 +243,8 @@ exports.markLessonCompleted = async (req, res) => {
       course: lesson.section.course._id
     });
 
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    if (!isEnrollmentAccessible(enrollment, lesson.section.course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(lesson.section.course) });
     }
 
     let progress = await LessonProgress.findOne({ user: userId, lesson: lessonId });
@@ -362,8 +367,8 @@ exports.updateWatchedDuration = async (req, res) => {
       course: lesson.section.course._id
     });
 
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    if (!isEnrollmentAccessible(enrollment, lesson.section.course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(lesson.section.course) });
     }
 
     let progress = await LessonProgress.findOne({ user: userId, lesson: lessonId });
@@ -440,8 +445,12 @@ exports.getCompletedLessons = async (req, res) => {
 
     // Check enrollment
     const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    const course = await Course.findById(courseId).select('_id price');
+    if (!course) {
+      return res.status(404).json({ error: 'Course not found' });
+    }
+    if (!isEnrollmentAccessible(enrollment, course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(course) });
     }
 
     // Get all lessons in course
@@ -484,8 +493,8 @@ exports.getQuizForCourse = async (req, res) => {
     }
 
     const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    if (!isEnrollmentAccessible(enrollment, course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(course) });
     }
 
     const quiz = await Quiz.findOne({ course: courseId, isPublished: true });
@@ -535,8 +544,8 @@ exports.submitQuiz = async (req, res) => {
     }
 
     const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    if (!isEnrollmentAccessible(enrollment, course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(course) });
     }
 
     const quiz = await Quiz.findOne({ course: courseId, isPublished: true });
@@ -618,8 +627,8 @@ exports.getQuizResult = async (req, res) => {
     }
 
     const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-    if (!enrollment) {
-      return res.status(403).json({ error: 'You are not enrolled in this course' });
+    if (!isEnrollmentAccessible(enrollment, course)) {
+      return res.status(403).json({ error: getAccessDeniedMessage(course) });
     }
 
     const quiz = await Quiz.findOne({ course: courseId });

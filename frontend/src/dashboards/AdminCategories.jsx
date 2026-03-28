@@ -152,17 +152,18 @@ export default function AdminCategories() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="page-section space-y-6">
       <PageHero
-        variant="large"
+        variant="compact"
         overlayVariant="indigo"
-        className="rounded-none shadow-none"
+        align="left"
+        className="rounded-3xl shadow-none"
         title="Categories & subcategories"
         subtitle="Manage domains and subcategories. Courses are linked to one category and one subcategory."
       />
 
       {loading && <LoadingBlock message="Loading categories…" />}
-      {error && <ErrorBlock message={error} onRetry={fetchCategories} />}
+      {error && <DashboardLoadError error={error} onRetry={fetchCategories} />}
 
       {!loading && !error && (
         <>
@@ -226,20 +227,42 @@ export default function AdminCategories() {
               </div>
             )}
 
-            <div className="surface-card overflow-hidden p-0">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-medium text-slate-700">Name</th>
-                    <th className="px-4 py-3 text-left font-medium text-slate-700">Slug</th>
-                    <th className="px-4 py-3 text-left font-medium text-slate-700">Courses</th>
-                    <th className="px-4 py-3 text-left font-medium text-slate-700">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
-                  {categories.map((cat) => (
+            {categories.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon">
+                  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M4 7h16M4 12h16M4 17h16" />
+                  </svg>
+                </div>
+                <p className="font-semibold text-slate-900">No categories yet</p>
+                <p className="mt-1 text-sm text-slate-500">Create your first category to organize courses.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCreateCategory(true);
+                    setEditingCategoryId(null);
+                  }}
+                  className="btn-primary mt-4"
+                >
+                  Add first category
+                </button>
+              </div>
+            ) : (
+              <div className="table-shell">
+                <div className="max-h-[62vh] table-scroll overflow-y-auto">
+                <table className="table-base">
+                  <thead className="table-head">
+                    <tr>
+                      <th className="table-th">Name</th>
+                      <th className="table-th">Slug</th>
+                      <th className="table-th">Courses</th>
+                      <th className="table-th">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white">
+                    {categories.map((cat) => (
                     <React.Fragment key={cat._id}>
-                      <tr className="hover:bg-slate-50/80">
+                      <tr className="table-row-hover">
                         {editingCategoryId === cat._id ? (
                           <td colSpan={4} className="px-4 py-3">
                             <form data-id={cat._id} onSubmit={handleUpdateCategory} className="flex flex-wrap items-end gap-3">
@@ -261,13 +284,13 @@ export default function AdminCategories() {
                           </td>
                         ) : (
                           <>
-                            <td className="px-4 py-3 font-medium text-slate-900">{cat.name}</td>
-                            <td className="px-4 py-3 text-slate-600">{cat.slug}</td>
-                            <td className="px-4 py-3 text-slate-600">{cat.courseCount ?? 0}</td>
-                            <td className="px-4 py-3">
-                              <button type="button" onClick={() => { setEditingCategoryId(cat._id); setShowCreateCategory(false); }} className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 mr-1">Edit</button>
-                              <button type="button" onClick={() => setDeleteConfirm({ open: true, id: cat._id, name: cat.name, type: 'category' })} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50">Delete</button>
-                              <button type="button" onClick={() => setSubcategoryForm({ show: true, categoryId: cat._id, editingId: null })} className="rounded border border-indigo-200 px-2 py-1 text-xs text-indigo-700 hover:bg-indigo-50 ml-1">+ Sub</button>
+                            <td className="table-td font-medium text-slate-900">{cat.name}</td>
+                            <td className="table-td text-slate-600">{cat.slug}</td>
+                            <td className="table-td text-slate-600">{cat.courseCount ?? 0}</td>
+                            <td className="table-td">
+                              <button type="button" onClick={() => { setEditingCategoryId(cat._id); setShowCreateCategory(false); }} className="btn-secondary btn-sm mr-1">Edit</button>
+                              <button type="button" onClick={() => setDeleteConfirm({ open: true, id: cat._id, name: cat.name, type: 'category' })} className="btn-danger btn-sm">Delete</button>
+                              <button type="button" onClick={() => setSubcategoryForm({ show: true, categoryId: cat._id, editingId: null })} className="btn-secondary btn-sm ml-1">+ Sub</button>
                             </td>
                           </>
                         )}
@@ -307,7 +330,7 @@ export default function AdminCategories() {
                                   <div key={sub._id} className="flex items-center gap-2 text-sm">
                                     <span className="font-medium text-slate-800">{sub.name}</span>
                                     <span className="text-slate-500">({sub.slug})</span>
-                                    <span className="text-slate-400">· {sub.courseCount ?? 0} courses</span>
+                                    <span className="badge-neutral">Courses: {sub.courseCount ?? 0}</span>
                                     <button type="button" onClick={() => setSubcategoryForm({ show: true, categoryId: cat._id, editingId: sub._id })} className="rounded border border-slate-300 px-1.5 py-0.5 text-xs text-slate-600 hover:bg-slate-100">Edit</button>
                                     <button type="button" onClick={() => setDeleteConfirm({ open: true, id: sub._id, name: sub.name, type: 'subcategory' })} className="rounded border border-red-200 px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50">Delete</button>
                                   </div>
@@ -318,10 +341,12 @@ export default function AdminCategories() {
                         </tr>
                       )}
                     </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+                </div>
+              </div>
+            )}
           </section>
         </>
       )}

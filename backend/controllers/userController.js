@@ -3,6 +3,11 @@ const User = require('../models/User');
 const Course = require('../models/Course');
 const Enrollment = require('../models/Enrollment');
 const Certificate = require('../models/Certificate');
+const {
+  INSTRUCTOR_SHARE_PERCENT,
+  ADMIN_SHARE_PERCENT,
+  splitRevenue,
+} = require('../utils/revenueShare');
 
 // Keep in sync with `models/User.js` email `match` pattern
 const EMAIL_RE = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
@@ -30,7 +35,10 @@ async function getRoleStats(userId, role) {
   const uid = userId;
 
   if (role === 'student') {
-    const enrollments = await Enrollment.find({ user: uid }).select('progress completed').lean();
+    const enrollments = await Enrollment.find({
+      user: uid,
+      paymentStatus: { $in: ['paid', 'free'] },
+    }).select('progress completed').lean();
     const enrolledCoursesCount = enrollments.length;
     const completedCoursesCount = enrollments.filter((e) => e.completed).length;
     const certificatesCount = await Certificate.countDocuments({ user: uid });
@@ -56,7 +64,10 @@ async function getRoleStats(userId, role) {
     const courseIds = courses.map((c) => c._id);
     const totalStudentEnrollments =
       courseIds.length > 0
-        ? await Enrollment.countDocuments({ course: { $in: courseIds } })
+        ? await Enrollment.countDocuments({
+            course: { $in: courseIds },
+            paymentStatus: { $in: ['paid', 'free'] },
+          })
         : 0;
 
     return {
@@ -70,7 +81,7 @@ async function getRoleStats(userId, role) {
     const [totalUsers, totalCourses, totalEnrollments] = await Promise.all([
       User.countDocuments(),
       Course.countDocuments(),
-      Enrollment.countDocuments(),
+      Enrollment.countDocuments({ paymentStatus: { $in: ['paid', 'free'] } }),
     ]);
     return {
       totalUsers,
@@ -273,6 +284,115 @@ exports.updateUserRole = async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
     res.status(200).json({ message: 'Role updated', user });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+function toObjectIdString(v) {
+  return v ? String(v) : null;
+}
+
+async function getPaidRevenueRows() {
+  const paidEnrollments = await Enrollment.find({ paymentStatus: 'paid' })
+    .select('course')
+    .populate({
+      path: 'course',
+      select: 'title price instructor',
+      populate: {
+        path: 'instructor',
+        select: 'name email',
+      },
+    })
+    .lean();
+
+  return paidEnrollments
+    .map((enrollment) => {
+      const course = enrollment.course;
+      if (!course) return null;
+      const price = Number(course.price);
+      if (!Number.isFinite(price) || price <= 0) return null;
+
+      const split = splitRevenue(price);
+      return {
+        courseId: toObjectIdString(course._id),
+        title: course.title || 'Untitled course',
+        instructorId: toObjectIdString(course.instructor?._id || course.instructor),
+        instructorName: course.instructor?.name || null,
+        instructorEmail: course.instructor?.email || null,
+        ...split,
+      };
+    })
+    .filter(Boolean);
+}
+
+exports.getRevenueSummary = async (req, res) => {
+  try {
+    const role = req.user?.role;
+    if (role !== 'admin' && role !== 'instructor') {
+      return res.status(403).json({ error: 'Only admins and instructors can access revenue summary' });
+    }
+
+    const allRows = await getPaidRevenueRows();
+    const instructorId = role === 'instructor' ? String(req.user.id) : null;
+    const rows = instructorId
+      ? allRows.filter((r) => r.instructorId === instructorId)
+      : allRows;
+
+    const summary = rows.reduce(
+      (acc, row) => {
+        acc.paidEnrollments += 1;
+        acc.grossRevenue += row.grossRevenue;
+        acc.instructorRevenue += row.instructorRevenue;
+        acc.adminRevenue += row.adminRevenue;
+        return acc;
+      },
+      { paidEnrollments: 0, grossRevenue: 0, instructorRevenue: 0, adminRevenue: 0 }
+    );
+
+    const byCourse = new Map();
+    for (const row of rows) {
+      const key = row.courseId;
+      const prev = byCourse.get(key) || {
+        courseId: row.courseId,
+        title: row.title,
+        paidEnrollments: 0,
+        grossRevenue: 0,
+        instructorRevenue: 0,
+        adminRevenue: 0,
+        instructor: {
+          _id: row.instructorId,
+          name: row.instructorName,
+          email: row.instructorEmail,
+        },
+      };
+      prev.paidEnrollments += 1;
+      prev.grossRevenue += row.grossRevenue;
+      prev.instructorRevenue += row.instructorRevenue;
+      prev.adminRevenue += row.adminRevenue;
+      byCourse.set(key, prev);
+    }
+
+    const courses = Array.from(byCourse.values())
+      .map((c) => ({
+        ...c,
+        grossRevenue: Number(c.grossRevenue.toFixed(2)),
+        instructorRevenue: Number(c.instructorRevenue.toFixed(2)),
+        adminRevenue: Number(c.adminRevenue.toFixed(2)),
+      }))
+      .sort((a, b) => b.grossRevenue - a.grossRevenue);
+
+    res.status(200).json({
+      summary: {
+        paidEnrollments: summary.paidEnrollments,
+        grossRevenue: Number(summary.grossRevenue.toFixed(2)),
+        instructorRevenue: Number(summary.instructorRevenue.toFixed(2)),
+        adminRevenue: Number(summary.adminRevenue.toFixed(2)),
+        instructorSharePercent: INSTRUCTOR_SHARE_PERCENT,
+        adminSharePercent: ADMIN_SHARE_PERCENT,
+      },
+      courses,
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

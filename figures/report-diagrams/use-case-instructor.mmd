@@ -1,0 +1,17 @@
+flowchart LR
+  Instructor[Instructor]
+
+  subgraph LMS[SGF LMS Platform]
+    direction TB
+    UC1((Create Course))
+    UC2((Manage Course Content))
+    UC3((Manage Quiz Questions))
+    UC4((View Enrolled Students))
+    UC5((View Instructor Revenue))
+  end
+
+  Instructor --- UC1
+  Instructor --- UC2
+  Instructor --- UC3
+  Instructor --- UC4
+  Instructor --- UC5

@@ -1,0 +1,15 @@
+flowchart LR
+  Guest[Guest]
+
+  subgraph LMS[SGF LMS Platform]
+    direction TB
+    UC1((Browse Courses))
+    UC2((View Course Details))
+    UC3((Register / Login))
+    UC4((Verify Certificate))
+  end
+
+  Guest --- UC1
+  Guest --- UC2
+  Guest --- UC3
+  Guest --- UC4

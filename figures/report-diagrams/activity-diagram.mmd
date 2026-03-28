@@ -1,0 +1,45 @@
+flowchart TB
+  Start([Start]) --> P0[Open Platform]
+
+  subgraph Auth[Authentication]
+    direction LR
+    A1[Browse Courses] --> A2{Authenticated?}
+    A2 -- No --> A3[Register / Login]
+    A2 -- Yes --> A4[Access Granted]
+    A3 --> A4
+  end
+
+  subgraph Enroll[Enrollment / Payment]
+    direction LR
+    E1[View Course Details] --> E2{Course Free?}
+    E2 -- Yes --> E3[Enroll Directly]
+    E2 -- No --> E4[Checkout]
+    E4 --> E5[Payment Confirmed]
+    E3 --> E6[Enrollment Active]
+    E5 --> E6
+  end
+
+  subgraph Learn[Learning]
+    direction LR
+    L1[Open Learning Dashboard] --> L2[Select Lesson]
+    L2 --> L3[Watch Lesson]
+    L3 --> L4[Mark Completed]
+    L4 --> L5{All Lessons Done?}
+    L5 -- No --> L2
+  end
+
+  subgraph Quiz[Quiz / Certificate]
+    direction LR
+    Q1[Generate Certificate] --> Q2[Start Quiz]
+    Q2 --> Q3[Submit Quiz]
+    Q3 --> Q4{Passed?}
+    Q4 -- Yes --> Q5[Show Success + Certificate]
+    Q4 -- No --> Q6[Retry Quiz]
+    Q6 --> Q2
+  end
+
+  P0 --> A1
+  A4 --> E1
+  E6 --> L1
+  L5 -- Yes --> Q1
+  Q5 --> End([End])

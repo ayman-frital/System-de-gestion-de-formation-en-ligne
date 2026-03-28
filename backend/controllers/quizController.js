@@ -105,8 +105,8 @@ exports.deleteQuiz = async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ error: 'Quiz not found' });
     }
-    if (quiz.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can delete this quiz' });
+    if (!canManageCourse(quiz.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can delete this quiz' });
     }
 
     await Question.deleteMany({ quiz: quizId });
@@ -155,8 +155,8 @@ exports.addQuestion = async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ error: 'Quiz not found' });
     }
-    if (quiz.course.instructor.toString() !== req.user.id) {
-      return res.status(403).json({ error: 'Only the course instructor can add questions' });
+    if (!canManageCourse(quiz.course, req.user)) {
+      return res.status(403).json({ error: 'Only the course instructor or an admin can add questions' });
     }
 
     const question = new Question({

@@ -1,5 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { api } from '../services/api.js';
 import CourseThumbnail from '../components/CourseThumbnail.jsx';
 import CourseThumbnailEditor from '../components/CourseThumbnailEditor.jsx';
@@ -14,6 +26,211 @@ import { getPermissionOrApiMessage, normalizeLoadError } from '../utils/apiError
 function getInstructorId(instructor) {
   if (!instructor) return null;
   return typeof instructor === 'object' ? instructor._id : instructor;
+}
+
+function formatCurrency(value) {
+  const n = Number(value) || 0;
+  return `${n.toFixed(2)} MAD`;
+}
+
+function formatDateTime(dateStr) {
+  if (!dateStr) return '—';
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function InstructorQuickStats({ courses }) {
+  const publishedCount = courses.filter((course) => course.isPublished !== false).length;
+  const draftCount = courses.length - publishedCount;
+  const pricedCount = courses.filter((course) => Number(course.price) > 0).length;
+  const freeCount = courses.length - pricedCount;
+
+  return (
+    <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total courses</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">{courses.length}</p>
+      </div>
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Published</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">{publishedCount}</p>
+      </div>
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Drafts</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">{draftCount}</p>
+      </div>
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Free / Paid</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">
+          {freeCount} / {pricedCount}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function RevenueCards({ summary, loading }) {
+  const paidEnrollments = summary?.paidEnrollments ?? 0;
+  const grossRevenue = summary?.grossRevenue ?? 0;
+  const instructorRevenue = summary?.instructorRevenue ?? 0;
+  const adminRevenue = summary?.adminRevenue ?? 0;
+
+  return (
+    <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Paid enrollments</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">{loading ? '—' : paidEnrollments}</p>
+      </div>
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Gross paid revenue</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">{loading ? '—' : formatCurrency(grossRevenue)}</p>
+      </div>
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Your share (90%)</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">{loading ? '—' : formatCurrency(instructorRevenue)}</p>
+      </div>
+      <div className="stat-tile">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Admin share (10%)</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">{loading ? '—' : formatCurrency(adminRevenue)}</p>
+      </div>
+    </section>
+  );
+}
+
+function RevenueCharts({ summary, courses, loading }) {
+  const splitData = [
+    { name: 'Your share', value: Number(summary?.instructorRevenue) || 0 },
+    { name: 'Admin share', value: Number(summary?.adminRevenue) || 0 },
+  ];
+
+  const topCoursesData = (Array.isArray(courses) ? courses : []).slice(0, 6).map((course) => ({
+    name:
+      course.title && course.title.length > 22
+        ? `${course.title.slice(0, 22)}...`
+        : course.title || 'Untitled',
+    revenue: Number(course.instructorRevenue) || 0,
+    enrollments: Number(course.paidEnrollments) || 0,
+  }));
+
+  if (loading) {
+    return (
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="surface-card h-80 p-0 animate-pulse bg-slate-100/70" />
+        <div className="surface-card h-80 p-0 animate-pulse bg-slate-100/70" />
+      </div>
+    );
+  }
+
+  if (!summary?.grossRevenue || splitData.every((slice) => slice.value <= 0)) {
+    return (
+      <div className="surface-muted px-6 py-8 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200/80">
+          <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M4 19h16M7 15l3-3 2 2 5-6" />
+          </svg>
+        </div>
+        <p className="font-semibold text-slate-800">No chart data yet</p>
+        <p className="mt-1 text-sm text-slate-500">Charts will appear after your first paid enrollment.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="surface-card p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="card-title">Revenue split</h3>
+          <p className="text-xs text-slate-500">{formatCurrency(summary?.grossRevenue)} gross</p>
+        </div>
+        <div className="h-64 sm:h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={splitData} dataKey="value" nameKey="name" innerRadius={62} outerRadius={96}>
+                <Cell fill="#4f46e5" />
+                <Cell fill="#f59e0b" />
+              </Pie>
+              <Tooltip formatter={(value) => formatCurrency(value)} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-slate-200/80 bg-slate-50/80 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-indigo-600" aria-hidden />
+              <p className="text-xs font-semibold text-slate-700">Your share</p>
+            </div>
+            <p className="mt-1 text-sm font-semibold text-slate-900">{formatCurrency(summary?.instructorRevenue)}</p>
+          </div>
+          <div className="rounded-lg border border-slate-200/80 bg-slate-50/80 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden />
+              <p className="text-xs font-semibold text-slate-700">Admin share</p>
+            </div>
+            <p className="mt-1 text-sm font-semibold text-slate-900">{formatCurrency(summary?.adminRevenue)}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="surface-card p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="card-title">Top course earnings</h3>
+          <p className="text-xs text-slate-500">Your 90% share by course</p>
+        </div>
+        {topCoursesData.length > 0 ? (
+          <>
+          <div className="h-64 sm:h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={topCoursesData} margin={{ top: 8, right: 4, left: -8, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11 }}
+                  interval={0}
+                  angle={-16}
+                  textAnchor="end"
+                  height={52}
+                />
+                <YAxis tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(value, key) => (key === 'revenue' ? formatCurrency(value) : value)} />
+                <Bar dataKey="revenue" fill="#6366f1" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">Showing top {topCoursesData.length} course(s) by your earnings.</p>
+          </>
+        ) : (
+          <div className="surface-muted px-6 py-8 text-center">
+            <p className="font-semibold text-slate-800">No paid courses yet</p>
+            <p className="mt-1 text-sm text-slate-500">Course earnings will appear here as students buy your courses.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InstructorFocusCards() {
+  return (
+    <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Link to="/dashboard/instructor/courses" className="surface-interactive p-4">
+        <p className="card-title">Course management</p>
+        <p className="card-description">Edit course info, publish state, and visibility.</p>
+      </Link>
+      <Link to="/dashboard/instructor/create" className="surface-interactive p-4">
+        <p className="card-title">Create a new course</p>
+        <p className="card-description">Start a new course with category, level, and pricing.</p>
+      </Link>
+      <Link to="/dashboard/instructor/courses" className="surface-interactive p-4">
+        <p className="card-title">Curriculum and quizzes</p>
+        <p className="card-description">Manage sections, lessons, and assessments per course.</p>
+      </Link>
+      <Link to="/dashboard/instructor/revenue" className="surface-interactive p-4">
+        <p className="card-title">Revenue insights</p>
+        <p className="card-description">Track paid enrollments and your instructor share.</p>
+      </Link>
+    </section>
+  );
 }
 
 // -------- Loading / Error / Empty blocks --------
@@ -39,6 +256,7 @@ function EmptyBlock({ title, subtitle, action }) {
 function CourseCard({ course, sectionCount, onManage, onEdit, onTogglePublish, togglingPublishId }) {
   const isPublished = course.isPublished !== false;
   const isToggling = togglingPublishId === course._id;
+  const courseId = course?._id;
 
   const handleTogglePublish = () => {
     if (isToggling) return;
@@ -50,14 +268,14 @@ function CourseCard({ course, sectionCount, onManage, onEdit, onTogglePublish, t
       <div className="aspect-video bg-slate-200 relative">
         <CourseThumbnail course={course} imgClassName="h-full w-full object-cover" />
         <div className="absolute top-2 right-2 flex items-center gap-2">
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${isPublished ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
+          <span className={isPublished ? 'badge-published' : 'badge-draft'}>
             {isPublished ? 'Published' : 'Draft'}
           </span>
           <button
             type="button"
             onClick={handleTogglePublish}
             disabled={isToggling}
-            className="rounded-lg border border-white/80 bg-black/20 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/30 disabled:opacity-50"
+            className="btn-secondary btn-sm border-white/80 bg-black/20 text-white hover:bg-black/30 disabled:opacity-50"
             title={isPublished ? 'Unpublish' : 'Publish'}
           >
             {isToggling ? '…' : isPublished ? 'Unpublish' : 'Publish'}
@@ -71,6 +289,11 @@ function CourseCard({ course, sectionCount, onManage, onEdit, onTogglePublish, t
           {course.subcategoryId?.name ? ` · ${course.subcategoryId.name}` : ''}
           {sectionCount != null ? ` · ${sectionCount} section(s)` : ''}
         </p>
+        <p className="mt-2 text-xs text-slate-500">
+          {Number(course.price) > 0 ? formatCurrency(course.price) : 'Free'}
+          {' · Updated '}
+          {formatDateTime(course.updatedAt || course.createdAt)}
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => onManage(course)} className="btn-primary btn-sm">
             Manage
@@ -78,6 +301,9 @@ function CourseCard({ course, sectionCount, onManage, onEdit, onTogglePublish, t
           <button type="button" onClick={() => onEdit(course)} className="btn-secondary btn-sm">
             Edit
           </button>
+          <Link to={`/courses/${courseId}`} className="btn-ghost btn-sm bg-slate-100 hover:bg-slate-200">
+            Preview
+          </Link>
         </div>
       </div>
     </div>
@@ -141,7 +367,7 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
       <div>
-        <label htmlFor="course-title" className="block text-xs font-medium text-slate-700 mb-1">
+        <label htmlFor="course-title" className="form-label mb-1">
           Title
         </label>
         <input
@@ -150,12 +376,12 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          className="input-field"
           placeholder="Course title"
         />
       </div>
       <div>
-        <label htmlFor="course-description" className="block text-xs font-medium text-slate-700 mb-1">
+        <label htmlFor="course-description" className="form-label mb-1">
           Description
         </label>
         <textarea
@@ -164,12 +390,12 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
           onChange={(e) => setDescription(e.target.value)}
           required
           rows={4}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          className="textarea-field"
           placeholder="Course description"
         />
       </div>
       <div>
-        <label htmlFor="course-category" className="block text-xs font-medium text-slate-700 mb-1">
+        <label htmlFor="course-category" className="form-label mb-1">
           Category
         </label>
         <select
@@ -178,7 +404,7 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
           onChange={(e) => { setCategoryId(e.target.value); setSubcategoryId(''); }}
           required
           disabled={categoriesLoading}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-70"
+          className="select-field disabled:opacity-70"
         >
           <option value="">Select category</option>
           {categories.map((c) => (
@@ -187,7 +413,7 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
         </select>
       </div>
       <div>
-        <label htmlFor="course-subcategory" className="block text-xs font-medium text-slate-700 mb-1">
+        <label htmlFor="course-subcategory" className="form-label mb-1">
           Subcategory
         </label>
         <select
@@ -196,7 +422,7 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
           onChange={(e) => setSubcategoryId(e.target.value)}
           required
           disabled={!selectedCategory}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-70"
+          className="select-field disabled:opacity-70"
         >
           <option value="">Select subcategory</option>
           {subcategories.map((s) => (
@@ -211,14 +437,14 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
       />
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="course-level" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="course-level" className="form-label mb-1">
             Level
           </label>
           <select
             id="course-level"
             value={level}
             onChange={(e) => setLevel(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="select-field"
           >
             {LEVEL_OPTIONS.map((l) => (
               <option key={l} value={l}>{l}</option>
@@ -226,7 +452,7 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
           </select>
         </div>
         <div>
-          <label htmlFor="course-price" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="course-price" className="form-label mb-1">
             Price
           </label>
           <input
@@ -236,18 +462,18 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
             step="0.01"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field"
           />
         </div>
       </div>
       {error && (
-        <p className="text-sm text-red-600">{error}</p>
+        <p className="form-error">{error}</p>
       )}
       <div className="flex gap-3">
         <button
           type="submit"
           disabled={loading}
-          className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+          className="btn-primary"
         >
           {loading ? 'Saving…' : isEdit ? 'Update course' : 'Create course'}
         </button>
@@ -255,7 +481,7 @@ function CourseForm({ course, onSubmit, onCancel, loading, error }) {
           type="button"
           onClick={onCancel}
           disabled={loading}
-          className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="btn-secondary"
         >
           Cancel
         </button>
@@ -273,6 +499,28 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
   const [confirmState, setConfirmState] = useState({ open: false, title: '', message: '', onConfirm: null });
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [publishingId, setPublishingId] = useState(null);
+  const [bulkPublishing, setBulkPublishing] = useState(false);
+  const totalLessons = Array.isArray(lessons) ? lessons.length : 0;
+  const publishedLessons = Array.isArray(lessons) ? lessons.filter((lesson) => lesson.isPublished === true).length : 0;
+  const draftLessons = Math.max(0, totalLessons - publishedLessons);
+  const publishRate = totalLessons > 0 ? Math.round((publishedLessons / totalLessons) * 100) : 0;
+
+  const handlePublishAllDrafts = async () => {
+    if (!Array.isArray(lessons) || draftLessons === 0 || bulkPublishing) return;
+    const draftIds = lessons.filter((lesson) => lesson.isPublished !== true).map((lesson) => lesson._id);
+    if (draftIds.length === 0) return;
+
+    setBulkPublishing(true);
+    try {
+      await Promise.all(draftIds.map((lessonId) => api.put(`/api/lessons/${lessonId}`, { isPublished: true })));
+      toast.success(`Published ${draftIds.length} draft lesson(s).`);
+      onEditLesson?.();
+    } catch (err) {
+      toast.error(getPermissionOrApiMessage(err, 'Could not publish all draft lessons'));
+    } finally {
+      setBulkPublishing(false);
+    }
+  };
 
   return (
     <li className="rounded-lg border border-slate-200 bg-white overflow-hidden">
@@ -289,22 +537,50 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
           />
         ) : (
           <>
-            <div>
+            <div className="min-w-0 flex-1">
               <h3 className="font-medium text-slate-900">{section.title || 'Untitled section'}</h3>
               {section.description && <p className="mt-1 text-sm text-slate-600">{section.description}</p>}
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>{totalLessons} lesson(s)</span>
+                <span>•</span>
+                <span>{publishedLessons} published</span>
+                {draftLessons > 0 && (
+                  <>
+                    <span>•</span>
+                    <span>{draftLessons} draft</span>
+                  </>
+                )}
+              </div>
+              <div className="mt-2 h-1.5 w-full max-w-xs rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, publishRate))}%` }}
+                />
+              </div>
             </div>
             <div className="flex gap-2">
+              {draftLessons > 0 && (
+                <button
+                  type="button"
+                  onClick={handlePublishAllDrafts}
+                  disabled={bulkPublishing}
+                  className="btn-primary btn-sm disabled:opacity-60"
+                  title="Publish all draft lessons in this section"
+                >
+                  {bulkPublishing ? 'Publishing…' : `Publish drafts (${draftLessons})`}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setEditingSection(true)}
-                className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="btn-secondary btn-sm"
               >
                 Edit
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmState({ open: true, title: 'Delete section', message: 'Delete this section and all its lessons? This cannot be undone.', onConfirm: async () => { await api.delete(`/api/sections/${section._id}`); refetchSections(); } })}
-                className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
+                className="btn-danger btn-sm"
               >
                 Delete
               </button>
@@ -338,11 +614,11 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-medium text-slate-800 truncate">{lesson.title || 'Untitled lesson'}</p>
                         {lesson.isPublished === true ? (
-                          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200/80">
+                          <span className="badge-success shrink-0 uppercase tracking-wide">
                             Published
                           </span>
                         ) : (
-                          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 ring-1 ring-amber-300/80">
+                          <span className="badge-warning shrink-0 uppercase tracking-wide">
                             Draft
                           </span>
                         )}
@@ -374,7 +650,7 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
                             setPublishingId(null);
                           }
                         }}
-                        className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+                        className="btn-primary btn-sm disabled:opacity-60"
                       >
                         {publishingId === lesson._id ? 'Publishing…' : 'Publish'}
                       </button>
@@ -387,14 +663,14 @@ function SectionItem({ section, lessons, loadingLessons, onAddLesson, onEditLess
                       <button
                         type="button"
                         onClick={() => setEditingLessonId(lesson._id)}
-                        className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                        className="btn-secondary btn-sm"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmState({ open: true, title: 'Delete lesson', message: 'Delete this lesson? This cannot be undone.', onConfirm: async () => { await api.delete(`/api/lessons/${lesson._id}`); onDeleteLesson?.(); } })}
-                        className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700 hover:bg-red-100"
+                        className="btn-danger btn-sm"
                       >
                         Delete
                       </button>
@@ -1248,12 +1524,14 @@ function SectionAddForm({ courseId, order, onSuccess, onCancel }) {
 }
 
 function ManageCourseView({ course, onBack, refetchCourses }) {
+  const toast = useToast();
   const [sections, setSections] = useState([]);
   const [lessonsBySection, setLessonsBySection] = useState({});
   const [loadingSections, setLoadingSections] = useState(true);
   const [errorSections, setErrorSections] = useState(null);
   const [showAddSection, setShowAddSection] = useState(false);
   const [loadingLessons, setLoadingLessons] = useState({});
+  const [bulkPublishingAll, setBulkPublishingAll] = useState(false);
 
   const courseId = course?._id;
 
@@ -1297,6 +1575,48 @@ function ManageCourseView({ course, onBack, refetchCourses }) {
     });
   }, []);
 
+  const progressStats = useMemo(() => {
+    const sectionCount = sections.length;
+    const lessonEntries = Object.values(lessonsBySection).filter((value) => Array.isArray(value));
+    const totalLessons = lessonEntries.reduce((sum, lessons) => sum + lessons.length, 0);
+    const publishedLessons = lessonEntries.reduce(
+      (sum, lessons) => sum + lessons.filter((lesson) => lesson.isPublished === true).length,
+      0
+    );
+    const draftLessons = Math.max(0, totalLessons - publishedLessons);
+    const publishRate = totalLessons > 0 ? Math.round((publishedLessons / totalLessons) * 100) : 0;
+
+    return {
+      sectionCount,
+      totalLessons,
+      publishedLessons,
+      draftLessons,
+      publishRate,
+    };
+  }, [sections, lessonsBySection]);
+
+  const handlePublishAllDraftLessons = async () => {
+    if (bulkPublishingAll || progressStats.draftLessons === 0) return;
+    const draftLessonIds = Object.values(lessonsBySection)
+      .flatMap((lessons) => (Array.isArray(lessons) ? lessons : []))
+      .filter((lesson) => lesson?.isPublished !== true && lesson?._id)
+      .map((lesson) => lesson._id);
+
+    if (draftLessonIds.length === 0) return;
+
+    setBulkPublishingAll(true);
+    try {
+      await Promise.all(draftLessonIds.map((lessonId) => api.put(`/api/lessons/${lessonId}`, { isPublished: true })));
+      toast.success(`Published ${draftLessonIds.length} draft lesson(s) across this course.`);
+      await fetchSections();
+      refetchCourses?.();
+    } catch (err) {
+      toast.error(getPermissionOrApiMessage(err, 'Could not publish all draft lessons'));
+    } finally {
+      setBulkPublishingAll(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -1309,6 +1629,53 @@ function ManageCourseView({ course, onBack, refetchCourses }) {
         </button>
         <h2 className="text-lg font-semibold text-slate-900">{course?.title || 'Manage course'}</h2>
       </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Course progress</h3>
+          {progressStats.draftLessons > 0 && (
+            <button
+              type="button"
+              onClick={handlePublishAllDraftLessons}
+              disabled={bulkPublishingAll}
+              className="btn-primary btn-sm disabled:opacity-60"
+              title="Publish all draft lessons in this course"
+            >
+              {bulkPublishingAll ? 'Publishing…' : `Publish all drafts (${progressStats.draftLessons})`}
+            </button>
+          )}
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="surface-muted p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Sections</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">{progressStats.sectionCount}</p>
+          </div>
+          <div className="surface-muted p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Lessons</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">{progressStats.totalLessons}</p>
+          </div>
+          <div className="surface-muted p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Published lessons</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">{progressStats.publishedLessons}</p>
+          </div>
+          <div className="surface-muted p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Draft lessons</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">{progressStats.draftLessons}</p>
+          </div>
+        </div>
+        <div className="mt-4">
+          <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
+            <span>Publishing completion</span>
+            <span>{progressStats.publishRate}%</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all"
+              style={{ width: `${Math.min(100, Math.max(0, progressStats.publishRate))}%` }}
+            />
+          </div>
+        </div>
+      </section>
 
       {loadingSections ? (
         <LoadingBlock message="Loading sections…" />
@@ -1380,6 +1747,8 @@ function ManageCourseView({ course, onBack, refetchCourses }) {
 export default function InstructorDashboard() {
   const { user } = useAuth();
   const toast = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [view, setView] = useState('list'); // 'list' | 'create' | 'edit' | 'manage'
   const [courses, setCourses] = useState([]);
   const [sectionCounts, setSectionCounts] = useState({});
@@ -1391,8 +1760,22 @@ export default function InstructorDashboard() {
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState(null);
   const [togglingPublishId, setTogglingPublishId] = useState(null);
+  const [revenueSummary, setRevenueSummary] = useState(null);
+  const [revenueLoading, setRevenueLoading] = useState(true);
+  const [revenueError, setRevenueError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('recent');
 
   const userId = user?.id ?? user?._id;
+  const path = location.pathname;
+  const routeSection = path.endsWith('/create')
+    ? 'create'
+    : path.endsWith('/courses')
+      ? 'courses'
+      : path.endsWith('/revenue')
+        ? 'revenue'
+        : 'overview';
 
   const fetchCourses = useCallback(async () => {
     setLoading(true);
@@ -1423,11 +1806,84 @@ export default function InstructorDashboard() {
     }
   }, []);
 
-  useEffect(() => {
-    if (view === 'list') fetchCourses();
-  }, [view, fetchCourses]);
+  const fetchRevenueSummary = useCallback(async () => {
+    setRevenueError(null);
+    setRevenueLoading(true);
+    try {
+      const res = await api.get('/api/users/revenue-summary');
+      setRevenueSummary(res.data || null);
+    } catch (err) {
+      setRevenueError(normalizeLoadError(err, 'Failed to load revenue summary'));
+      setRevenueSummary(null);
+    } finally {
+      setRevenueLoading(false);
+    }
+  }, []);
 
-  const instructorCourses = courses.filter((c) => getInstructorId(c.instructor) === userId);
+  useEffect(() => {
+    if (routeSection === 'overview' || routeSection === 'courses' || routeSection === 'create' || view === 'manage' || view === 'edit') {
+      fetchCourses();
+    }
+  }, [routeSection, view, fetchCourses]);
+
+  useEffect(() => {
+    if (routeSection === 'create') {
+      setView('create');
+      setSelectedCourse(null);
+      return;
+    }
+    if (routeSection === 'courses') {
+      if (view === 'create') setView('list');
+      return;
+    }
+    if (routeSection === 'overview' || routeSection === 'revenue') {
+      if (view !== 'list') setView('list');
+      if (selectedCourse) setSelectedCourse(null);
+    }
+  }, [routeSection, view, selectedCourse]);
+
+  useEffect(() => {
+    fetchRevenueSummary();
+  }, [fetchRevenueSummary]);
+
+  const instructorCourses = useMemo(
+    () => courses.filter((c) => getInstructorId(c.instructor) === userId),
+    [courses, userId]
+  );
+
+  const filteredCourses = useMemo(() => {
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const list = instructorCourses.filter((course) => {
+      const statusOk = statusFilter === 'all'
+        || (statusFilter === 'published' && course.isPublished !== false)
+        || (statusFilter === 'draft' && course.isPublished === false);
+      if (!statusOk) return false;
+
+      if (!normalizedSearch) return true;
+      const title = (course.title || '').toLowerCase();
+      const category = (course.categoryId?.name || course.category || '').toLowerCase();
+      const subcategory = (course.subcategoryId?.name || '').toLowerCase();
+      return title.includes(normalizedSearch)
+        || category.includes(normalizedSearch)
+        || subcategory.includes(normalizedSearch);
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'title') {
+        return (a.title || '').localeCompare(b.title || '');
+      }
+      if (sortBy === 'price-high') {
+        return (Number(b.price) || 0) - (Number(a.price) || 0);
+      }
+      if (sortBy === 'price-low') {
+        return (Number(a.price) || 0) - (Number(b.price) || 0);
+      }
+
+      const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
+      const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
+      return bTime - aTime;
+    });
+  }, [instructorCourses, searchTerm, statusFilter, sortBy]);
 
   const handleCreateCourse = async (data) => {
     setCreateError(null);
@@ -1435,6 +1891,7 @@ export default function InstructorDashboard() {
     try {
       await api.post('/api/courses', data);
       setView('list');
+      navigate('/dashboard/instructor/courses');
       fetchCourses();
     } catch (err) {
       setCreateError(err.response?.data?.error || err.message || 'Failed to create course');
@@ -1451,6 +1908,7 @@ export default function InstructorDashboard() {
       await api.put(`/api/courses/${selectedCourse._id}`, data);
       setView('list');
       setSelectedCourse(null);
+      navigate('/dashboard/instructor/courses');
       fetchCourses();
     } catch (err) {
       setEditError(getPermissionOrApiMessage(err, 'Failed to update course'));
@@ -1473,57 +1931,118 @@ export default function InstructorDashboard() {
     }
   };
 
+  const isOverview = routeSection === 'overview';
+  const isRevenue = routeSection === 'revenue';
+  const showCourseWorkspace = routeSection === 'courses' || routeSection === 'create' || view === 'manage' || view === 'edit';
+
   return (
-    <div className="space-y-8">
+    <div className="page-section space-y-6">
       <PageHero
-        variant="large"
+        variant="compact"
         overlayVariant="indigo"
-        className="rounded-none shadow-none"
-        title="Instructor dashboard"
-        subtitle="Manage your courses, sections, and lessons."
+        align="left"
+        className="rounded-3xl shadow-none"
+        title={isRevenue ? 'Instructor revenue' : isOverview ? 'Instructor workspace' : 'Instructor course workspace'}
+        subtitle={
+          isRevenue
+            ? 'Track revenue split from paid enrollments.'
+            : isOverview
+              ? 'Use focused pages for each instructor feature.'
+              : 'Manage your courses, sections, lessons, and quizzes.'
+        }
       />
 
-      {view === 'manage' && selectedCourse && (
+      {isOverview && (
+        <section className="space-y-5">
+          <InstructorFocusCards />
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <p className="text-sm font-medium text-slate-700">Instructor-only workspace</p>
+            <p className="mt-1 text-sm text-slate-600">
+              This page only shows features available to instructor accounts. Use the cards above to open each feature.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {isRevenue && (
+        <section className="section-block space-y-4">
+          <div>
+            <h3 className="section-heading mb-1">Revenue analytics</h3>
+            <p className="text-sm text-slate-500">A clear view of split and top earning courses for your demo.</p>
+          </div>
+          <RevenueCards summary={revenueSummary?.summary} loading={revenueLoading} />
+          <RevenueCharts
+            summary={revenueSummary?.summary}
+            courses={revenueSummary?.courses}
+            loading={revenueLoading}
+          />
+          {revenueError && <DashboardLoadError error={revenueError} onRetry={fetchRevenueSummary} />}
+          <div className="flex gap-2">
+            <Link to="/dashboard/instructor/courses" className="btn-secondary">
+              Go to course management
+            </Link>
+            <Link to="/dashboard/instructor/create" className="btn-primary">
+              Create a new course
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {showCourseWorkspace && view === 'manage' && selectedCourse && (
         <ManageCourseView
           course={selectedCourse}
-          onBack={() => { setView('list'); setSelectedCourse(null); }}
+          onBack={() => {
+            setView('list');
+            setSelectedCourse(null);
+            navigate('/dashboard/instructor/courses');
+          }}
           refetchCourses={fetchCourses}
         />
       )}
 
-      {view === 'create' && (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
-          <h3 className="text-base font-semibold text-slate-800 mb-4">Create course</h3>
+      {showCourseWorkspace && view === 'create' && (
+        <section className="surface-panel sm:p-6">
+          <h3 className="section-heading mb-4">Create course</h3>
           <CourseForm
             onSubmit={handleCreateCourse}
-            onCancel={() => setView('list')}
+            onCancel={() => {
+              setView('list');
+              navigate('/dashboard/instructor/courses');
+            }}
             loading={createLoading}
             error={createError}
           />
         </section>
       )}
 
-      {view === 'edit' && selectedCourse && (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
-          <h3 className="text-base font-semibold text-slate-800 mb-4">Edit course</h3>
+      {showCourseWorkspace && view === 'edit' && selectedCourse && (
+        <section className="surface-panel sm:p-6">
+          <h3 className="section-heading mb-4">Edit course</h3>
           <CourseForm
             course={selectedCourse}
             onSubmit={handleUpdateCourse}
-            onCancel={() => { setView('list'); setSelectedCourse(null); }}
+            onCancel={() => {
+              setView('list');
+              setSelectedCourse(null);
+              navigate('/dashboard/instructor/courses');
+            }}
             loading={editLoading}
             error={editError}
           />
         </section>
       )}
 
-      {view === 'list' && (
+      {showCourseWorkspace && view === 'list' && (
         <section>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <h3 className="text-base font-semibold text-slate-800">My courses</h3>
+            <h3 className="section-heading">My courses</h3>
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setView('create')}
+                onClick={() => {
+                  setView('create');
+                  navigate('/dashboard/instructor/create');
+                }}
                 className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 inline-flex items-center gap-2"
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -1531,6 +2050,51 @@ export default function InstructorDashboard() {
               </button>
             </div>
           </div>
+
+          {!loading && !error && instructorCourses.length > 0 && (
+            <>
+              <InstructorQuickStats courses={instructorCourses} />
+              <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="grid gap-3 md:grid-cols-3">
+                  <label className="text-sm">
+                    <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Search</span>
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      placeholder="Search title or category"
+                      className="input-field"
+                    />
+                  </label>
+                  <label className="text-sm">
+                    <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Status</span>
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value)}
+                      className="select-field"
+                    >
+                      <option value="all">All</option>
+                      <option value="published">Published</option>
+                      <option value="draft">Drafts</option>
+                    </select>
+                  </label>
+                  <label className="text-sm">
+                    <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Sort by</span>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="select-field"
+                    >
+                      <option value="recent">Recently updated</option>
+                      <option value="title">Title (A-Z)</option>
+                      <option value="price-high">Price (high to low)</option>
+                      <option value="price-low">Price (low to high)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </>
+          )}
 
           {loading ? (
             <LoadingBlock message="Loading your courses…" />
@@ -1543,22 +2107,38 @@ export default function InstructorDashboard() {
               action={
                 <button
                   type="button"
-                  onClick={() => setView('create')}
+                  onClick={() => {
+                    setView('create');
+                    navigate('/dashboard/instructor/create');
+                  }}
                   className="mt-4 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700"
                 >
                   Create course
                 </button>
               }
             />
+          ) : filteredCourses.length === 0 ? (
+            <EmptyBlock
+              title="No matching courses"
+              subtitle="Try changing your search or filters."
+            />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {instructorCourses.map((course) => (
+              {filteredCourses.map((course) => (
                 <CourseCard
                   key={course._id}
                   course={course}
                   sectionCount={sectionCounts[course._id]}
-                  onManage={() => { setSelectedCourse(course); setView('manage'); }}
-                  onEdit={() => { setSelectedCourse(course); setView('edit'); }}
+                  onManage={() => {
+                    setSelectedCourse(course);
+                    setView('manage');
+                    navigate('/dashboard/instructor/courses');
+                  }}
+                  onEdit={() => {
+                    setSelectedCourse(course);
+                    setView('edit');
+                    navigate('/dashboard/instructor/courses');
+                  }}
                   onTogglePublish={handleTogglePublish}
                   togglingPublishId={togglingPublishId}
                 />

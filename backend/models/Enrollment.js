@@ -30,6 +30,25 @@ const enrollmentSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    paymentStatus: {
+      type: String,
+      enum: ['paid', 'pending', 'free', 'failed', 'cancelled'],
+      default: 'paid',
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['CMI', 'PAYPAL', 'FREE'],
+      default: 'FREE',
+    },
+    paymentReference: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    paidAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

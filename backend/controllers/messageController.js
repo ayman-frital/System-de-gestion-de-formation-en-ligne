@@ -15,7 +15,13 @@ exports.listConversations = async (req, res) => {
     const me = new mongoose.Types.ObjectId(req.user.id);
 
     const grouped = await Message.aggregate([
-      { $match: { $or: [{ sender: me }, { recipient: me }] } },
+      {
+        $match: {
+          $or: [{ sender: me }, { recipient: me }],
+          deletedForEveryoneAt: null,
+          deletedFor: { $ne: me },
+        },
+      },
       { $sort: { createdAt: -1 } },
       {
         $group: {
@@ -45,6 +51,8 @@ exports.listConversations = async (req, res) => {
           recipient: me,
           sender: { $in: peerIds },
           readAt: null,
+          deletedForEveryoneAt: null,
+          deletedFor: { $ne: me },
         },
       },
       { $group: { _id: '$sender', count: { $sum: 1 } } },
@@ -104,10 +112,9 @@ exports.getThread = async (req, res) => {
     }
 
     const messages = await Message.find({
-      $or: [
-        { sender: me, recipient: peerId },
-        { sender: peerId, recipient: me },
-      ],
+      $or: [{ sender: me, recipient: peerId }, { sender: peerId, recipient: me }],
+      deletedForEveryoneAt: null,
+      deletedFor: { $ne: me },
     })
       .sort({ createdAt: 1 })
       .limit(300)
@@ -190,7 +197,13 @@ exports.markRead = async (req, res) => {
     }
 
     const result = await Message.updateMany(
-      { sender: peerId, recipient: me, readAt: null },
+      {
+        sender: peerId,
+        recipient: me,
+        readAt: null,
+        deletedForEveryoneAt: null,
+        deletedFor: { $ne: me },
+      },
       { $set: { readAt: new Date() } }
     );
 
@@ -230,5 +243,51 @@ exports.searchStudents = async (req, res) => {
   } catch (error) {
     console.error('searchStudents:', error);
     res.status(500).json({ error: 'Search failed' });
+  }
+};
+
+exports.deleteMessage = async (req, res) => {
+  try {
+    const me = req.user.id;
+    const { messageId } = req.params;
+    const scope = req.body?.scope === 'everyone' ? 'everyone' : 'me';
+
+    if (!mongoose.Types.ObjectId.isValid(messageId)) {
+      return res.status(400).json({ error: 'Invalid message' });
+    }
+
+    const message = await Message.findOne({
+      _id: messageId,
+      $or: [{ sender: me }, { recipient: me }],
+    }).select('_id sender recipient deletedFor deletedForEveryoneAt');
+
+    if (!message) {
+      return res.status(404).json({ error: 'Message not found' });
+    }
+
+    if (scope === 'everyone') {
+      if (message.sender.toString() !== me) {
+        return res.status(403).json({ error: 'Only the sender can delete for everyone' });
+      }
+
+      if (!message.deletedForEveryoneAt) {
+        await Message.updateOne(
+          { _id: message._id },
+          { $set: { deletedForEveryoneAt: new Date() } }
+        );
+      }
+
+      return res.json({ deleted: true, scope: 'everyone' });
+    }
+
+    await Message.updateOne(
+      { _id: message._id },
+      { $addToSet: { deletedFor: new mongoose.Types.ObjectId(me) } }
+    );
+
+    return res.json({ deleted: true, scope: 'me' });
+  } catch (error) {
+    console.error('deleteMessage:', error);
+    return res.status(500).json({ error: 'Failed to delete message' });
   }
 };

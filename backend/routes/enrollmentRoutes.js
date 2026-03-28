@@ -4,6 +4,9 @@ const { authenticateToken } = require('../middleware/auth');
 const { authorizeRole } = require('../middleware/roleMiddleware');
 const {
   enrollCourse,
+  getPaymentMethods,
+  startCheckout,
+  confirmCheckout,
   getMyEnrolledCourses,
   updateProgress,
   getEnrollmentDetails,
@@ -13,6 +16,9 @@ const {
 
 // Enroll in a course (students only)
 router.post('/enroll', authenticateToken, authorizeRole('student'), enrollCourse);
+router.get('/payment-methods', authenticateToken, authorizeRole('student'), getPaymentMethods);
+router.post('/checkout/start', authenticateToken, authorizeRole('student'), startCheckout);
+router.post('/checkout/confirm', authenticateToken, authorizeRole('student'), confirmCheckout);
 
 // Get my enrolled courses (auth required)
 router.get('/my-courses', authenticateToken, getMyEnrolledCourses);

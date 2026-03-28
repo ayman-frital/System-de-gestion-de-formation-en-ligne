@@ -12,7 +12,7 @@ export default function MainLayout({ children }) {
       <Navbar isHomePage={isHome} />
       <main className="flex-1 overflow-x-hidden">
         {isHome ? (children ?? <Outlet />) : (
-          <div className="container mx-auto px-4 py-8 sm:px-6 sm:py-10">
+          <div className="page-shell">
             {children ?? <Outlet />}
           </div>
         )}

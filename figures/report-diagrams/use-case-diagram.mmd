@@ -1,0 +1,62 @@
+flowchart LR
+  Guest[Guest]
+  Student[Student]
+  Instructor[Instructor]
+  Admin[Admin]
+
+  subgraph LMS[SGF LMS Platform]
+    direction TB
+
+    subgraph U1[Public]
+      UC1((Browse Courses))
+      UC2((View Details))
+      UC3((Register / Login))
+      UC4((Verify Certificate))
+    end
+
+    subgraph U2[Learning]
+      UC5((Manage Profile))
+      UC6((Enroll in Course))
+      UC7((Learn Lessons))
+      UC8((Take Quiz))
+      UC9((Get Certificate))
+      UC10((Submit Review))
+    end
+
+    subgraph U3[Communication]
+      UC11((Send/Read Messages))
+      UC12((Submit Contact Request))
+      UC13((Manage Contact Inbox))
+    end
+
+    subgraph U4[Management]
+      UC14((Manage Courses and Content))
+      UC15((Manage Quiz Questions))
+      UC16((View Enrollments / Revenue))
+      UC17((Manage Categories))
+      UC18((Manage Users and Roles))
+    end
+  end
+
+  Guest --- UC1
+  Guest --- UC2
+  Guest --- UC3
+  Guest --- UC4
+
+  Student --- UC5
+  Student --- UC6
+  Student --- UC7
+  Student --- UC8
+  Student --- UC9
+  Student --- UC10
+  Student --- UC11
+  Student --- UC12
+
+  Instructor --- UC14
+  Instructor --- UC15
+  Instructor --- UC16
+
+  Admin --- UC13
+  Admin --- UC17
+  Admin --- UC18
+  Admin --- UC16

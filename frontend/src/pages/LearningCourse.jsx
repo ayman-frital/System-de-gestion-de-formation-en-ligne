@@ -156,7 +156,7 @@ export default function LearningCourse() {
         return firstIncomplete ?? all[0];
       });
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || err.message || 'Failed to load lessons');
+      setError(normalizeLoadError(err, 'Failed to load lessons'));
       setData(null);
       setSelectedLesson(null);
     } finally {
@@ -321,15 +321,15 @@ export default function LearningCourse() {
           <ChevronLeftIcon className="h-4 w-4" />
           Back to course
         </Link>
-        {error.permission ? (
+        {error?.permission ? (
           <PermissionDeniedBlock
-            message={error.message}
+            message={error?.message}
             onRetry={fetchLessons}
           />
         ) : (
           <FailedLoadBlock
             title="Could not load course"
-            message={error.message}
+            message={error?.message || 'Failed to load lessons'}
             onRetry={fetchLessons}
           />
         )}
